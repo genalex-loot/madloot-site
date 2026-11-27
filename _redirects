@@ -1,0 +1,14 @@
+# Cloudflare Pages host redirects. These only apply after the matching
+# custom domain is attached in the Cloudflare Pages dashboard.
+# Do not deploy or change DNS from this file alone.
+https://www.getmadloot.com/*  https://getmadloot.com/:splat  301
+https://madloot.app/*         https://getmadloot.com/:splat  301
+https://www.madloot.app/*     https://getmadloot.com/:splat  301
+
+# Pretty paths for legal and support pages
+/privacy  /privacy.html  200
+/privacy/ /privacy.html  200
+/terms    /terms.html    200
+/terms/   /terms.html    200
+/support  /support.html  200
+/support/ /support.html  200

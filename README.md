@@ -1,0 +1,80 @@
+# Mad Loot waitlist site
+
+Static pre-launch page for [https://getmadloot.com](https://getmadloot.com). Plain HTML and CSS, no build step.
+
+This folder is a local draft. It has not been deployed, and DNS has not been changed. The waitlist form posts to the public Kit form for "Mad Loot Waitlist" (form ID 10249059). Privacy, Terms, and Support pages are included.
+
+## Local preview
+
+From this folder:
+
+```bash
+python3 -m http.server 8080
+```
+
+Then open `http://127.0.0.1:8080/`.
+
+## Go live (free, works from an iPhone)
+
+Recommended: **Cloudflare Pages** plus **GoDaddy DNS**. GitHub Pages is a fine backup if you already have a GitHub account and only need getmadloot.com at first; Cloudflare makes the later `madloot.app` 301 easier.
+
+### A. Put the files in a GitHub repo
+
+1. On your iPhone, open Safari and go to [github.com](https://github.com). Sign in, or create a free account.
+2. Tap the **+** menu (or **New repository**). Name it `madloot-site`. Public is simplest. Do not add a README if you are uploading these files (this folder already has one).
+3. Open the empty repo, tap **Add file**, then **Upload files**. Upload everything in this folder, including the `fonts` subfolder (you may need a second upload for `fonts/`). Keep the folder structure the same: `index.html` must be at the repo root, not inside another folder.
+4. Commit the files.
+
+If uploading a folder from iPhone is awkward, you can also email or AirDrop this `madloot-site` folder to a computer and drag it into the GitHub upload page there.
+
+### B. Publish on Cloudflare Pages (recommended)
+
+1. In Safari, go to [dash.cloudflare.com](https://dash.cloudflare.com) and create a free account, or sign in. You can sign up with the same GitHub account.
+2. Open **Workers & Pages** (or **Pages**), tap **Create**, then **Pages** and **Connect to Git**.
+3. Authorize GitHub and select the `madloot-site` repo.
+4. Framework preset: **None**. Build command: leave empty. Output directory: `/` (or leave blank). Then **Save and Deploy**.
+5. When the deploy finishes, open the `*.pages.dev` preview URL and check the page.
+
+### C. Point getmadloot.com (and later madloot.app) in GoDaddy
+
+1. In the Cloudflare Pages project, open **Custom domains** and add `getmadloot.com`. If Cloudflare asks to add `www.getmadloot.com` too, add it. Cloudflare will show the exact DNS records to create.
+2. On your iPhone, open the **GoDaddy** app or [dcc.godaddy.com](https://dcc.godaddy.com) and sign in.
+3. Open the **getmadloot.com** domain, then **DNS** / **Manage DNS**.
+4. Add the records Cloudflare showed. Typical setup (use Cloudflare's values if they differ):
+   - **CNAME** (or alias) for `www` pointing to your Cloudflare Pages hostname, such as `madloot-site.pages.dev`.
+   - For the apex (`getmadloot.com`), either a **CNAME**/alias to the same Pages hostname if GoDaddy allows it, or the **A** / **ANAME** records Cloudflare lists.
+5. Wait for DNS to update (often minutes, sometimes a few hours). In Cloudflare Pages, the custom domain should show as **Active**. HTTPS is issued automatically.
+6. After `getmadloot.com` is working, add `madloot.app` and `www.madloot.app` as additional custom domains on the same Pages project, then add the matching records on the **madloot.app** domain in GoDaddy. This project's `_redirects` file will 301 those hosts (and `www.getmadloot.com`) to `https://getmadloot.com`, keeping the path.
+
+Optional later: in GoDaddy, turn on auto-renew (already on for a 3-year term if that was chosen) and, if you want Cloudflare to manage DNS fully, change the domain nameservers to the ones Cloudflare provides. That is not required if the records above already work.
+
+### GitHub Pages backup
+
+1. In the GitHub repo, open **Settings** → **Pages**.
+2. Source: **Deploy from a branch**, branch **main** (or **master**), folder **/ (root)**. Save.
+3. Under **Custom domain**, enter `getmadloot.com` and save. Check **Enforce HTTPS** once it is available.
+4. In GoDaddy DNS for getmadloot.com, add GitHub's current apex **A** records and a **CNAME** for `www` pointing to `YOUR-USERNAME.github.io`.
+5. GitHub Pages does not 301 `madloot.app` as cleanly. If you need that redirect, use Cloudflare Pages instead, or put Cloudflare in front of the domain.
+
+### After the site is live
+
+- Submit `https://getmadloot.com/` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters). Verify the domain (a DNS TXT record in GoDaddy is the usual method).
+- Do not add an App Store button or a launch date until those are real.
+
+## Waitlist form
+
+The home-page form posts the email address to Kit's public form endpoint for **Mad Loot Waitlist** (form ID `10249059`). That endpoint does not use a secret API key, and no secret is included in the site files.
+
+Signups are attributed to the "Mad Loot Waitlist" form in the connected Kit account. Duplicates are treated as a success, so someone who signs up twice still sees: "You're on the list. We'll email you when Mad Loot is available."
+
+After you publish the site, submit a real test email, confirm it appears in Kit, then cancel or delete that test subscriber if you want a clean list.
+
+There is also an unpublished Kit landing page for this form. You do not need to publish that page for GetMadLoot.com to collect signups. You can review it in Kit at the landing-page editor if you want.
+
+## Legal and support pages
+
+- `/privacy.html` — Privacy Policy (also `/privacy`)
+- `/terms.html` — Terms of Service (also `/terms`)
+- `/support.html` — App Store support page (also `/support`)
+
+These are linked in the footer on every page and listed in `sitemap.xml`.

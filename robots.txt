@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+Disallow: /preview-
+Disallow: /README.md
+Disallow: /fonts/LICENSE.txt
+
+Sitemap: https://getmadloot.com/sitemap.xml
