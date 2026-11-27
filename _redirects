@@ -12,3 +12,7 @@ https://www.madloot.app/*     https://getmadloot.com/:splat  301
 /terms/   /terms.html    200
 /support  /support.html  200
 /support/ /support.html  200
+
+# Web app
+/app.html /app/ 301
+/app      /app/ 200

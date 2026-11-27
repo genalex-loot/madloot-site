@@ -12,7 +12,7 @@ From this folder:
 python3 -m http.server 8080
 ```
 
-Then open `http://127.0.0.1:8080/`.
+Then open `http://127.0.0.1:8080/` for the landing page, or `http://127.0.0.1:8080/app/` for the desktop web app.
 
 ## Go live (free, works from an iPhone)
 
@@ -60,6 +60,13 @@ Optional later: in GoDaddy, turn on auto-renew (already on for a 3-year term if 
 
 - Submit `https://getmadloot.com/` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters). Verify the domain (a DNS TXT record in GoDaddy is the usual method).
 - Do not add an App Store button or a launch date until those are real.
+
+
+## Web app
+
+The desktop web app lives at `/app/` (also `/app.html`, which redirects there). It is a static page that talks to the same live Supabase project as the Mad Loot mobile app. People can browse open giveaways without an account, then sign in to sync entered and saved giveaways.
+
+The public Supabase URL and anon key are in `app/js/config.js`. Do not add a service-role key to this repo.
 
 ## Waitlist form
 

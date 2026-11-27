@@ -1,0 +1,811 @@
+import { LEGAL } from './config.js';
+import {
+  fetchLiveCatalog,
+  formatCatalogUpdatedAt,
+  openListings,
+  filterAndSortListings,
+  categoryLabel,
+  categoryEmoji,
+  formatCountdown,
+  formatEndDate,
+  prizeLabel,
+  prizeValueLabel,
+  costLabel,
+  eligibilitySummary,
+  locationLabel,
+  isNationwide,
+  isPaidListing,
+  isActiveListing,
+  entryKind,
+} from './catalog.js';
+import {
+  getSessionUser,
+  onAuthChange,
+  signIn,
+  signUp,
+  signOut,
+  requestPasswordReset,
+  updatePassword,
+  deleteAccount,
+  isRecoveryRedirect,
+  clearAuthParamsFromUrl,
+} from './auth.js';
+import {
+  defaultGame,
+  pullFavorites,
+  addFavorite,
+  removeFavorite,
+  pullGameFromCloud,
+  markEntered,
+  pullProfile,
+  enableEndingSoonAlerts,
+} from './sync.js';
+
+const state = {
+  listings: [],
+  updatedAt: null,
+  error: null,
+  loading: true,
+  refreshing: false,
+  query: '',
+  chip: 'all',
+  sort: 'ending',
+  view: 'browse',
+  selectedId: null,
+  user: null,
+  entries: {},
+  favorites: {},
+  game: { ...defaultGame },
+  profile: null,
+  authOpen: false,
+  authMode: 'signin',
+  authMessage: '',
+  pendingAction: null,
+  toast: '',
+};
+
+const el = (id) => document.getElementById(id);
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toast(message) {
+  state.toast = message;
+  const node = el('toast');
+  if (!node) return;
+  node.textContent = message;
+  node.hidden = !message;
+  if (message) {
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      state.toast = '';
+      node.hidden = true;
+    }, 3200);
+  }
+}
+
+function visibleListings() {
+  let list = state.listings;
+  if (state.view === 'browse') {
+    list = openListings(list);
+  } else if (state.view === 'entered') {
+    list = list.filter((item) => Boolean(state.entries[item.id]));
+  } else if (state.view === 'saved') {
+    list = list.filter((item) => Boolean(state.favorites[item.id]));
+  }
+  return filterAndSortListings(list, {
+    query: state.query,
+    chip: state.chip,
+    sort: state.sort,
+  });
+}
+
+function selectedListing() {
+  return state.listings.find((item) => item.id === state.selectedId) || null;
+}
+
+function openCount() {
+  return openListings(state.listings).length;
+}
+
+function renderMeta() {
+  const updated = el('updated-label');
+  const count = el('result-count');
+  if (updated) updated.textContent = formatCatalogUpdatedAt(state.updatedAt);
+  if (count) {
+    const shown = visibleListings().length;
+    const totalOpen = openCount();
+    if (state.view === 'entered') {
+      count.textContent = `${shown} entered`;
+    } else if (state.view === 'saved') {
+      count.textContent = `${shown} saved`;
+    } else {
+      count.textContent = state.loading
+        ? 'Loading giveaways…'
+        : `${shown} shown · ${totalOpen} open`;
+    }
+  }
+  const refresh = el('refresh-btn');
+  if (refresh) {
+    refresh.disabled = state.refreshing || state.loading;
+    refresh.textContent = state.refreshing ? 'Refreshing…' : 'Refresh';
+  }
+}
+
+function renderAuthButton() {
+  const btn = el('account-btn');
+  if (!btn) return;
+  if (state.user) {
+    btn.textContent = state.user.email;
+    btn.setAttribute('aria-label', `Account: ${state.user.email}`);
+  } else {
+    btn.textContent = 'Sign in';
+    btn.setAttribute('aria-label', 'Sign in or create an account');
+  }
+}
+
+function renderNav() {
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    const on = btn.getAttribute('data-view') === state.view;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-current', on ? 'page' : 'false');
+  });
+  document.querySelectorAll('[data-chip]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.getAttribute('data-chip') === state.chip);
+  });
+  const sort = el('sort-select');
+  if (sort) sort.value = state.sort;
+  const search = el('search-input');
+  if (search && search.value !== state.query) search.value = state.query;
+}
+
+function cardHtml(listing) {
+  const entered = Boolean(state.entries[listing.id]);
+  const saved = Boolean(state.favorites[listing.id]);
+  const ended = !isActiveListing(listing);
+  const value = prizeValueLabel(listing);
+  const countdown = formatCountdown(listing);
+  const urgent = listing.days_left != null && listing.days_left >= 0 && listing.days_left <= 3;
+  const kind = entryKind(listing);
+  const cost =
+    kind === 'free'
+      ? 'Free'
+      : kind === 'buy_in'
+        ? 'Purchase optional'
+        : costLabel(listing);
+  return `
+    <article class="card ${ended ? 'is-ended' : ''}" data-open="${escapeHtml(listing.id)}">
+      <div class="card-top">
+        <span class="cat">${categoryEmoji(listing.category)} ${escapeHtml(categoryLabel(listing.category))}</span>
+        <span class="countdown ${urgent ? 'is-urgent' : ''} ${ended ? 'is-ended' : ''}">${escapeHtml(countdown)}</span>
+      </div>
+      <h3 class="card-title">${escapeHtml(listing.title)}</h3>
+      <p class="card-prize">${escapeHtml(prizeLabel(listing))}</p>
+      <p class="card-meta">
+        ${listing.sponsor ? `<span>${escapeHtml(listing.sponsor)}</span>` : ''}
+        <span>${escapeHtml(locationLabel(listing))}</span>
+      </p>
+      <div class="card-tags">
+        <span class="tag">${escapeHtml(cost)}</span>
+        ${isNationwide(listing) ? '<span class="tag">Nationwide</span>' : ''}
+        ${value ? `<span class="tag tag-gold">${escapeHtml(value)}</span>` : ''}
+        ${entered ? '<span class="tag tag-green">Entered</span>' : ''}
+        ${saved ? '<span class="tag">Saved</span>' : ''}
+      </div>
+    </article>
+  `;
+}
+
+function renderGrid() {
+  const grid = el('grid');
+  const empty = el('empty');
+  const error = el('error-banner');
+  if (error) {
+    if (state.error && !state.loading) {
+      error.hidden = false;
+      error.textContent = state.listings.length
+        ? `Couldn't refresh the live catalog. Showing the last loaded list. ${state.error}`
+        : `Couldn't load live giveaways. ${state.error}`;
+    } else {
+      error.hidden = true;
+      error.textContent = '';
+    }
+  }
+  if (!grid) return;
+  if (state.loading && !state.listings.length) {
+    grid.innerHTML = Array.from({ length: 8 }, () => '<div class="card skeleton" aria-hidden="true"></div>').join('');
+    if (empty) empty.hidden = true;
+    return;
+  }
+  const items = visibleListings();
+  grid.innerHTML = items.map(cardHtml).join('');
+  if (empty) {
+    empty.hidden = items.length > 0;
+    if (!items.length && !state.loading) {
+      if (state.view === 'entered' && !state.user) {
+        empty.innerHTML = '<h2>Sign in to track entries</h2><p>Create a free account to mark giveaways as entered. Your list stays in sync with the Mad Loot app.</p>';
+      } else if (state.view === 'saved' && !state.user) {
+        empty.innerHTML = '<h2>Sign in to save giveaways</h2><p>Create a free account to save giveaways and pick up the same list on your phone.</p>';
+      } else if (state.view === 'entered') {
+        empty.innerHTML = '<h2>No entered giveaways yet</h2><p>Open a giveaway and tap Mark as Entered after you enter on the official site.</p>';
+      } else if (state.view === 'saved') {
+        empty.innerHTML = '<h2>Nothing saved yet</h2><p>Save a giveaway to keep it here, in sync with your Mad Loot account.</p>';
+      } else if (state.error && !state.listings.length) {
+        empty.innerHTML = '<h2>The live list could not be loaded</h2><p>Check your connection, then use Refresh. Mad Loot does not show placeholder giveaways.</p>';
+      } else {
+        empty.innerHTML = '<h2>No matching giveaways</h2><p>Try another search word, or clear a filter.</p>';
+      }
+    }
+  }
+  renderMeta();
+}
+
+function renderDetail() {
+  const drawer = el('drawer');
+  const backdrop = el('drawer-backdrop');
+  const listing = selectedListing();
+  if (!drawer) return;
+  if (!listing) {
+    drawer.hidden = true;
+    drawer.classList.remove('is-open');
+    if (backdrop) {
+      backdrop.hidden = true;
+      backdrop.classList.remove('is-open');
+    }
+    document.body.classList.remove('drawer-open');
+    return;
+  }
+  const entered = Boolean(state.entries[listing.id]);
+  const saved = Boolean(state.favorites[listing.id]);
+  const ended = !isActiveListing(listing);
+  const value = prizeValueLabel(listing);
+  const rules = listing.rules_url || listing.source_url;
+  const official = listing.source_url;
+  drawer.innerHTML = `
+    <div class="drawer-inner">
+      <div class="drawer-head">
+        <button type="button" class="icon-btn" data-close-drawer aria-label="Close">Close</button>
+      </div>
+      <p class="cat">${categoryEmoji(listing.category)} ${escapeHtml(categoryLabel(listing.category))}</p>
+      <h2 id="drawer-title">${escapeHtml(listing.title)}</h2>
+      <p class="drawer-prize">${escapeHtml(prizeLabel(listing))}</p>
+      <div class="card-tags">
+        <span class="tag">${escapeHtml(costLabel(listing))}</span>
+        ${isNationwide(listing) ? '<span class="tag">Nationwide</span>' : ''}
+        ${value ? `<span class="tag tag-gold">${escapeHtml(value)} value</span>` : ''}
+        <span class="tag ${ended ? 'is-ended' : ''}">${escapeHtml(formatCountdown(listing))}</span>
+      </div>
+      <dl class="facts">
+        <div><dt>Sponsor</dt><dd>${escapeHtml(listing.sponsor || 'See official page')}</dd></div>
+        <div><dt>Deadline</dt><dd>${escapeHtml(formatEndDate(listing.end_date))}${listing.end_date_confidence && !['exact','high'].includes(String(listing.end_date_confidence).toLowerCase()) ? ` <span class="muted">(${escapeHtml(listing.end_date_confidence)})</span>` : ''}</dd></div>
+        <div><dt>Where</dt><dd>${escapeHtml(locationLabel(listing))}</dd></div>
+        ${listing.entry_frequency && listing.entry_frequency !== 'unknown' ? `<div><dt>How often</dt><dd>${escapeHtml(String(listing.entry_frequency).replace(/_/g, ' '))}</dd></div>` : ''}
+      </dl>
+      <section>
+        <h3>Entry rules</h3>
+        <p>${escapeHtml(eligibilitySummary(listing))}</p>
+        ${listing.entry_cost?.notes ? `<p>${escapeHtml(listing.entry_cost.notes)}</p>` : ''}
+        ${listing.entry_cost?.purchase_offer ? `<p>${escapeHtml(listing.entry_cost.purchase_offer)}</p>` : ''}
+        ${listing.entry_cost?.amoe ? `<p><strong>No purchase necessary:</strong> ${escapeHtml(listing.entry_cost.amoe)}</p>` : ''}
+        ${isPaidListing(listing) ? '<p class="fine-print">Mad Loot does not collect entry fees and never collects card information. If this contest charges a fee, you pay the organizer directly on their official site.</p>' : ''}
+      </section>
+      <div class="drawer-actions">
+        ${official ? `<a class="btn btn-lg" href="${escapeHtml(official)}" target="_blank" rel="noopener noreferrer">Enter on official site</a>` : ''}
+        ${rules && rules !== official ? `<a class="btn btn-ghost" href="${escapeHtml(rules)}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ''}
+        <button type="button" class="btn ${entered ? 'btn-ghost' : 'btn-lg'}" data-action="enter" ${entered ? 'disabled' : ''}>${entered ? 'Entered' : 'Mark as Entered'}</button>
+        <button type="button" class="btn btn-ghost" data-action="save">${saved ? 'Saved · Remove' : 'Save'}</button>
+        <button type="button" class="btn btn-ghost" data-action="remind">Remind me</button>
+      </div>
+      <p class="fine-print">Mad Loot lists giveaways. It does not run them and does not promise that you will win. Always read the official rules.</p>
+    </div>
+  `;
+  drawer.hidden = false;
+  drawer.classList.add('is-open');
+  drawer.setAttribute('aria-labelledby', 'drawer-title');
+  if (backdrop) {
+    backdrop.hidden = false;
+    backdrop.classList.add('is-open');
+  }
+  document.body.classList.add('drawer-open');
+}
+
+function authTitle() {
+  switch (state.authMode) {
+    case 'signup':
+      return 'Create an account';
+    case 'forgot':
+      return 'Reset your password';
+    case 'recovery':
+      return 'Choose a new password';
+    case 'account':
+      return 'Your account';
+    case 'delete':
+      return 'Delete your account';
+    default:
+      return 'Sign in';
+  }
+}
+
+function renderAuth() {
+  const modal = el('auth-modal');
+  const backdrop = el('auth-backdrop');
+  if (!modal) return;
+  if (!state.authOpen) {
+    modal.hidden = true;
+    modal.classList.remove('is-open');
+    if (backdrop) {
+      backdrop.hidden = true;
+      backdrop.classList.remove('is-open');
+    }
+    document.body.classList.remove('modal-open');
+    return;
+  }
+
+  const prompt = state.pendingAction
+    ? state.pendingAction.type === 'enter'
+      ? 'Sign in to mark this giveaway as entered. Your list stays in sync with the Mad Loot app.'
+      : state.pendingAction.type === 'remind'
+        ? 'Sign in to save this giveaway and turn on ending-soon reminders in your account.'
+        : 'Sign in to save this giveaway. Your saved list stays in sync with the Mad Loot app.'
+    : '';
+
+  let body = '';
+  if (state.authMode === 'account' && state.user) {
+    const entryCount = Object.keys(state.entries).length;
+    const savedCount = Object.keys(state.favorites).length;
+    body = `
+      <p class="lead-sm">${escapeHtml(state.user.email)}</p>
+      <ul class="stats">
+        <li><strong>${entryCount}</strong> entered</li>
+        <li><strong>${savedCount}</strong> saved</li>
+        <li><strong>${state.game.streak || 0}</strong> day streak</li>
+        <li><strong>${state.game.credits || 0}</strong> credits</li>
+      </ul>
+      <p class="fine-print">These numbers come from the same Mad Loot account you use in the app.</p>
+      <div class="stack-actions">
+        <button type="button" class="btn" data-auth-act="signout">Sign out</button>
+        <button type="button" class="btn btn-danger-ghost" data-auth-act="to-delete">Delete account</button>
+      </div>
+    `;
+  } else if (state.authMode === 'delete' && state.user) {
+    body = `
+      <p>This permanently deletes your Mad Loot account and the entries, saved giveaways, and streak data synced to it. This cannot be undone.</p>
+      <form id="delete-form" class="auth-form">
+        <label for="delete-confirm">Type DELETE to confirm</label>
+        <input id="delete-confirm" name="confirm" type="text" autocomplete="off" required>
+        <p class="form-error" id="auth-error" hidden></p>
+        <div class="stack-actions">
+          <button type="submit" class="btn btn-danger">Permanently delete my account</button>
+          <button type="button" class="btn btn-ghost" data-auth-act="to-account">Cancel</button>
+        </div>
+      </form>
+    `;
+  } else if (state.authMode === 'recovery') {
+    body = `
+      <p>Enter a new password for your Mad Loot account.</p>
+      <form id="auth-form" class="auth-form">
+        <label for="auth-password">New password</label>
+        <input id="auth-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+        <label for="auth-confirm">Confirm password</label>
+        <input id="auth-confirm" name="confirm" type="password" minlength="8" autocomplete="new-password" required>
+        <p class="form-error" id="auth-error" hidden></p>
+        <button type="submit" class="btn btn-lg">Save new password</button>
+      </form>
+    `;
+  } else if (state.authMode === 'forgot') {
+    body = `
+      <p>We'll email a reset link if an account exists for that address.</p>
+      <form id="auth-form" class="auth-form">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" name="email" type="email" autocomplete="email" required>
+        <p class="form-error" id="auth-error" hidden></p>
+        <button type="submit" class="btn btn-lg">Send reset link</button>
+        <button type="button" class="text-btn" data-auth-act="to-signin">Back to sign in</button>
+      </form>
+    `;
+  } else if (state.authMode === 'signup') {
+    body = `
+      ${prompt ? `<p>${escapeHtml(prompt)}</p>` : '<p>Use the same email on your computer and in the Mad Loot app so your entries stay in sync.</p>'}
+      <form id="auth-form" class="auth-form">
+        <label for="auth-name">Name <span class="muted">(optional)</span></label>
+        <input id="auth-name" name="fullName" type="text" autocomplete="name">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" name="email" type="email" autocomplete="email" required>
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+        <p class="fine-print">Use at least 8 characters.</p>
+        <p class="form-error" id="auth-error" hidden></p>
+        <button type="submit" class="btn btn-lg">Create account</button>
+        <button type="button" class="text-btn" data-auth-act="to-signin">Already have an account? Sign in</button>
+      </form>
+    `;
+  } else {
+    body = `
+      ${prompt ? `<p>${escapeHtml(prompt)}</p>` : '<p>Sign in to sync entered and saved giveaways with the Mad Loot app.</p>'}
+      <form id="auth-form" class="auth-form">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" name="email" type="email" autocomplete="email" required>
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+        <p class="form-error" id="auth-error" hidden></p>
+        <button type="submit" class="btn btn-lg">Sign in</button>
+        <button type="button" class="text-btn" data-auth-act="to-forgot">Forgot password?</button>
+        <button type="button" class="text-btn" data-auth-act="to-signup">Need an account? Create one</button>
+      </form>
+    `;
+  }
+
+  modal.innerHTML = `
+    <div class="modal-inner">
+      <button type="button" class="icon-btn" data-close-auth aria-label="Close">Close</button>
+      <h2 id="auth-title">${escapeHtml(authTitle())}</h2>
+      ${state.authMessage ? `<p class="form-success">${escapeHtml(state.authMessage)}</p>` : ''}
+      ${body}
+      <p class="fine-print">By continuing, you agree to the <a href="${LEGAL.terms}">Terms of Service</a> and <a href="${LEGAL.privacy}">Privacy Policy</a>.</p>
+    </div>
+  `;
+  modal.hidden = false;
+  modal.classList.add('is-open');
+  if (backdrop) {
+    backdrop.hidden = false;
+    backdrop.classList.add('is-open');
+  }
+  document.body.classList.add('modal-open');
+}
+
+function openAuth(mode, message = '') {
+  if (mode === 'account' && !state.user) mode = 'signin';
+  state.authMode = mode;
+  state.authMessage = message;
+  state.authOpen = true;
+  renderAuth();
+  const first = document.querySelector('#auth-modal input, #auth-modal button.btn');
+  if (first) first.focus();
+}
+
+function closeAuth() {
+  state.authOpen = false;
+  if (state.authMode !== 'recovery') state.pendingAction = null;
+  renderAuth();
+}
+
+function requireUser(action) {
+  if (state.user) return true;
+  state.pendingAction = action;
+  openAuth('signin');
+  return false;
+}
+
+async function runPendingAction() {
+  const action = state.pendingAction;
+  state.pendingAction = null;
+  if (!action || !state.user) return;
+  if (action.id) {
+    state.selectedId = action.id;
+    renderDetail();
+  }
+  if (action.type === 'enter') await onEnter(action.id);
+  if (action.type === 'save') await onSave(action.id);
+  if (action.type === 'remind') await onRemind(action.id);
+}
+
+async function loadCatalog(force = false) {
+  if (force) state.refreshing = true;
+  else if (!state.listings.length) state.loading = true;
+  renderMeta();
+  if (!force) renderGrid();
+  const snap = await fetchLiveCatalog(force);
+  state.listings = snap.listings;
+  state.updatedAt = snap.updatedAt;
+  state.error = snap.error;
+  state.loading = false;
+  state.refreshing = false;
+  renderGrid();
+  renderDetail();
+}
+
+async function loadUserData() {
+  if (!state.user) {
+    state.entries = {};
+    state.favorites = {};
+    state.game = { ...defaultGame };
+    state.profile = null;
+    renderGrid();
+    renderDetail();
+    renderAuthButton();
+    return;
+  }
+  try {
+    const [game, favorites, profile] = await Promise.all([
+      pullGameFromCloud(),
+      pullFavorites(),
+      pullProfile(),
+    ]);
+    if (game) {
+      state.game = game;
+      state.entries = game.entries || {};
+    }
+    state.favorites = favorites || {};
+    state.profile = profile;
+  } catch (err) {
+    console.warn('Mad Loot: could not sync account data', err);
+  }
+  renderAuthButton();
+  renderGrid();
+  renderDetail();
+}
+
+async function onEnter(id) {
+  if (!requireUser({ type: 'enter', id })) return;
+  try {
+    const result = await markEntered(id, state.game);
+    state.game = result.state;
+    state.entries = result.state.entries;
+    toast(result.message);
+    renderGrid();
+    renderDetail();
+  } catch (err) {
+    toast(err.message || 'Could not mark this as entered.');
+  }
+}
+
+async function onSave(id) {
+  if (!requireUser({ type: 'save', id })) return;
+  try {
+    if (state.favorites[id]) {
+      await removeFavorite(id);
+      const next = { ...state.favorites };
+      delete next[id];
+      state.favorites = next;
+      toast('Removed from saved');
+    } else {
+      const savedAt = await addFavorite(id);
+      state.favorites = { ...state.favorites, [id]: savedAt };
+      toast('Saved');
+    }
+    renderGrid();
+    renderDetail();
+  } catch (err) {
+    toast(err.message || 'Could not update saved giveaways.');
+  }
+}
+
+async function onRemind(id) {
+  if (!requireUser({ type: 'remind', id })) return;
+  try {
+    if (!state.favorites[id]) {
+      const savedAt = await addFavorite(id);
+      state.favorites = { ...state.favorites, [id]: savedAt };
+    }
+    const alerts = await enableEndingSoonAlerts(state.profile);
+    if (state.profile) state.profile = { ...state.profile, alerts };
+    else state.profile = { alerts };
+    toast('Saved. Ending-soon reminders are on in your account.');
+    renderGrid();
+    renderDetail();
+  } catch (err) {
+    toast(err.message || 'Could not set a reminder.');
+  }
+}
+
+function setFormError(message) {
+  const node = el('auth-error');
+  if (!node) return;
+  node.hidden = !message;
+  node.textContent = message || '';
+}
+
+async function onAuthSubmit(event) {
+  event.preventDefault();
+  const form = event.target;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  setFormError('');
+  try {
+    if (state.authMode === 'signin') {
+      await signIn(form.email.value, form.password.value);
+      closeAuth();
+      toast('Signed in');
+    } else if (state.authMode === 'signup') {
+      const result = await signUp(form.email.value, form.password.value, { fullName: form.fullName.value });
+      if (result.needsEmailConfirmation) {
+        state.authMessage = 'Check your inbox for a Mad Loot confirmation link, then sign in.';
+        state.authMode = 'signin';
+        renderAuth();
+      } else {
+        closeAuth();
+        toast('Account created');
+      }
+    } else if (state.authMode === 'forgot') {
+      const result = await requestPasswordReset(form.email.value);
+      state.authMessage = result.message;
+      renderAuth();
+    } else if (state.authMode === 'recovery') {
+      await updatePassword(form.password.value, form.confirm.value);
+      clearAuthParamsFromUrl();
+      closeAuth();
+      toast('Password updated');
+    }
+  } catch (err) {
+    setFormError(err.message || 'Something went wrong. Please try again.');
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
+async function onDeleteSubmit(event) {
+  event.preventDefault();
+  const value = (el('delete-confirm')?.value || '').trim();
+  if (value !== 'DELETE') {
+    setFormError('Type DELETE in all caps to confirm.');
+    return;
+  }
+  const submit = event.target.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  try {
+    await deleteAccount();
+    state.user = null;
+    state.entries = {};
+    state.favorites = {};
+    state.game = { ...defaultGame };
+    state.profile = null;
+    closeAuth();
+    renderAuthButton();
+    renderGrid();
+    renderDetail();
+    toast('Your account was deleted.');
+  } catch (err) {
+    setFormError(err.message || 'Could not delete your account.');
+    if (submit) submit.disabled = false;
+  }
+}
+
+function bind() {
+  el('search-input')?.addEventListener('input', (e) => {
+    state.query = e.target.value;
+    renderGrid();
+  });
+  el('sort-select')?.addEventListener('change', (e) => {
+    state.sort = e.target.value;
+    renderGrid();
+  });
+  el('refresh-btn')?.addEventListener('click', () => loadCatalog(true));
+  el('account-btn')?.addEventListener('click', () => openAuth(state.user ? 'account' : 'signin'));
+
+  document.addEventListener('click', (e) => {
+    const viewBtn = e.target.closest('[data-view]');
+    if (viewBtn) {
+      state.view = viewBtn.getAttribute('data-view');
+      renderNav();
+      renderGrid();
+      return;
+    }
+    const chip = e.target.closest('[data-chip]');
+    if (chip) {
+      state.chip = chip.getAttribute('data-chip');
+      renderNav();
+      renderGrid();
+      return;
+    }
+    const card = e.target.closest('[data-open]');
+    if (card) {
+      state.selectedId = card.getAttribute('data-open');
+      renderDetail();
+      return;
+    }
+    if (e.target.closest('[data-close-drawer]')) {
+      state.selectedId = null;
+      renderDetail();
+      return;
+    }
+    if (e.target.closest('[data-close-auth]')) {
+      closeAuth();
+      return;
+    }
+    const action = e.target.closest('[data-action]');
+    if (action && el('drawer')?.contains(action)) {
+      const listing = selectedListing();
+      if (!listing) return;
+      if (action.getAttribute('data-action') === 'enter') onEnter(listing.id);
+      if (action.getAttribute('data-action') === 'save') onSave(listing.id);
+      if (action.getAttribute('data-action') === 'remind') onRemind(listing.id);
+      return;
+    }
+    const authAct = e.target.closest('[data-auth-act]');
+    if (authAct) {
+      const act = authAct.getAttribute('data-auth-act');
+      if (act === 'to-signin') openAuth('signin');
+      if (act === 'to-signup') openAuth('signup');
+      if (act === 'to-forgot') openAuth('forgot');
+      if (act === 'to-account') openAuth('account');
+      if (act === 'to-delete') openAuth('delete');
+      if (act === 'signout') {
+        signOut().then(() => {
+          closeAuth();
+          toast('Signed out');
+        });
+      }
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.target.id === 'auth-form') onAuthSubmit(e);
+    if (e.target.id === 'delete-form') onDeleteSubmit(e);
+  });
+
+  el('drawer-backdrop')?.addEventListener('click', () => {
+    state.selectedId = null;
+    renderDetail();
+  });
+  el('auth-backdrop')?.addEventListener('click', () => closeAuth());
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (state.authOpen) {
+      closeAuth();
+      return;
+    }
+    if (state.selectedId) {
+      state.selectedId = null;
+      renderDetail();
+    }
+  });
+}
+
+async function boot() {
+  bind();
+  renderNav();
+  renderAuthButton();
+  renderGrid();
+
+  const recovery = isRecoveryRedirect();
+  const user = await getSessionUser();
+  state.user = user;
+  if (recovery && user) {
+    openAuth('recovery');
+    clearAuthParamsFromUrl();
+  } else if (window.location.search.includes('code=') || window.location.hash.includes('access_token')) {
+    clearAuthParamsFromUrl();
+    if (user) toast('You are signed in');
+  }
+  renderAuthButton();
+
+  onAuthChange(async (next, event) => {
+    state.user = next;
+    renderAuthButton();
+    if (event === 'PASSWORD_RECOVERY') {
+      openAuth('recovery');
+      return;
+    }
+    await loadUserData();
+    if (next && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
+      await runPendingAction();
+    }
+  });
+
+  await Promise.all([loadCatalog(false), loadUserData()]);
+}
+
+boot().catch((err) => {
+  console.error(err);
+  state.loading = false;
+  state.error = err.message || 'Something went wrong.';
+  renderGrid();
+});
+
+// Expose a tiny debug hook for local verification only.
+window.__madloot = {
+  getState: () => ({
+    open: openCount(),
+    total: state.listings.length,
+    error: state.error,
+    updatedAt: state.updatedAt,
+    user: state.user?.email || null,
+  }),
+};
