@@ -316,11 +316,23 @@
         <h2 id="waitlist-title">Join the waitlist</h2>
         <hr class="rule">
         <p>The app is still being built and is not in the App Store yet. Add your email and we will notify you when Mad Loot is available. We will not sell your address.</p>
+        <!--
+          Kit signup is wired to the public HTML form endpoint for
+          "Mad Loot Waitlist" (hosted form ID 10249059).
+          No API key is used. Always applies tag madloot-waitlist
+          (id 26469645) via tags[]. Official Kit HTML embeds use
+          tags[]=<id>, not tag names.
+          Endpoint: POST https://app.kit.com/forms/10249059/subscriptions
+          Required field: email_address. Optional: tags[].
+          waitlist.js posts via fetch (Accept: application/json) so
+          success and error messages stay on this page.
+        -->
         <form
           id="waitlist-form"
           class="waitlist-form"
-          action="https://app.convertkit.com/forms/10249059/subscriptions"
+          action="https://app.kit.com/forms/10249059/subscriptions"
           method="post"
+          data-kit-form="10249059"
           novalidate>
           <div class="waitlist-fields">
             <label for="waitlist-email">Email address</label>

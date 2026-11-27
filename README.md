@@ -2,7 +2,7 @@
 
 Static pre-launch page for [https://getmadloot.com](https://getmadloot.com). Plain HTML and CSS, no build step.
 
-This folder is a local draft. It has not been deployed, and DNS has not been changed. The waitlist form posts to the public Kit form for "Mad Loot Waitlist" (form ID 10249059). Privacy, Terms, and Support pages are included.
+The waitlist form posts to the public Kit form for **Mad Loot Waitlist** (form ID `10249059`) and always applies the `madloot-waitlist` tag. This repo is ready to connect to Cloudflare Pages. DNS has not been changed yet. Privacy, Terms, and Support pages are included.
 
 ## Local preview
 
@@ -70,13 +70,18 @@ The public Supabase URL and anon key are in `app/js/config.js`. Do not add a ser
 
 ## Waitlist form
 
-The home-page form posts the email address to Kit's public form endpoint for **Mad Loot Waitlist** (form ID `10249059`). That endpoint does not use a secret API key, and no secret is included in the site files.
+The signup form posts to Kit’s public HTML form endpoint. No API key is used.
 
-Signups are attributed to the "Mad Loot Waitlist" form in the connected Kit account. Duplicates are treated as a success, so someone who signs up twice still sees: "You're on the list. We'll email you when Mad Loot is available."
+- Form: **Mad Loot Waitlist** (hosted form ID `10249059`)
+- Endpoint: `POST https://app.kit.com/forms/10249059/subscriptions`
+- Email field: `email_address`
+- Always applies tag **madloot-waitlist** (`26469645`) via `tags[]`
 
-After you publish the site, submit a real test email, confirm it appears in Kit, then cancel or delete that test subscriber if you want a clean list.
+`waitlist.js` sends the request with `Accept: application/json` so success and error messages stay on this page. Kit returns `status: "success"` for both new and duplicate signups, so someone who signs up twice still sees: "You're on the list. We'll email you when Mad Loot is available."
 
-There is also an unpublished Kit landing page for this form. You do not need to publish that page for GetMadLoot.com to collect signups. You can review it in Kit at the landing-page editor if you want.
+The Kit landing page at `https://upbeat-hustler-4381.kit.com/8b5e6089ce` can stay unpublished; the subscriptions endpoint still accepts signups. Official Kit docs still say landing pages cannot be *embedded* as a widget; this site uses the public form POST, not Kit’s visual embed.
+
+After you publish the site, submit a real test email, confirm it appears in Kit with the `madloot-waitlist` tag, then cancel or delete that test subscriber if you want a clean list.
 
 ## Legal and support pages
 

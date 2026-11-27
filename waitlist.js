@@ -1,6 +1,9 @@
-// Mad Loot waitlist: posts to the public Kit form endpoint (no secret keys).
+// Mad Loot waitlist signup.
+// Posts to Kit's public form endpoint for "Mad Loot Waitlist"
+// (form ID 10249059). No API key is used.
 (function () {
-  var FORM_URL = "https://app.convertkit.com/forms/10249059/subscriptions";
+  var KIT_SUBSCRIBE_URL = "https://app.kit.com/forms/10249059/subscriptions";
+  var TAG_WAITLIST = "26469645"; // madloot-waitlist
   var SUCCESS_MESSAGE = "You're on the list. We'll email you when Mad Loot is available.";
   var ERROR_MESSAGE = "Something went wrong. Please try again, or email alex@genalexindustries.com.";
   var form = document.getElementById("waitlist-form");
@@ -35,8 +38,8 @@
     }
   }
 
-  function showError() {
-    setStatus("is-error", ERROR_MESSAGE);
+  function showError(message) {
+    setStatus("is-error", message || ERROR_MESSAGE);
     if (button) {
       button.disabled = false;
       button.textContent = defaultLabel;
@@ -54,7 +57,7 @@
 
     var email = (emailInput && emailInput.value ? emailInput.value : "").trim();
     if (!isValidEmail(email)) {
-      setStatus("is-error", "Please enter a valid email address.");
+      showError("Please enter a valid email address.");
       if (emailInput) emailInput.focus();
       return;
     }
@@ -65,10 +68,17 @@
     }
     setStatus("is-loading", "Adding you to the list…");
 
-    fetch(FORM_URL, {
+    var params = new URLSearchParams();
+    params.append("email_address", email);
+    params.append("tags[]", TAG_WAITLIST);
+
+    fetch(KIT_SUBSCRIBE_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ email_address: email }).toString()
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+      },
+      body: params.toString()
     })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (data) {
@@ -81,6 +91,13 @@
         if (data.status === "success") {
           showSuccess();
           form.reset();
+          return;
+        }
+        var messages = data.errors && data.errors.messages;
+        var msg = Array.isArray(messages) ? messages.join(" ") : "";
+        if (/email address is invalid/i.test(msg)) {
+          showError("Please enter a valid email address.");
+          if (emailInput) emailInput.focus();
           return;
         }
         showError();
