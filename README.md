@@ -85,8 +85,8 @@ After you publish the site, submit a real test email, confirm it appears in Kit 
 
 ## Legal and support pages
 
-- `/privacy.html` — Privacy Policy (also `/privacy`)
-- `/terms.html` — Terms of Service (also `/terms`)
-- `/support.html` — App Store support page (also `/support`)
+- `/privacy` — Privacy Policy (`/privacy.html` redirects here)
+- `/terms` — Terms of Service (`/terms.html` redirects here)
+- `/support` — Support page (`/support.html` redirects here)
 
 These are linked in the footer on every page and listed in `sitemap.xml`.

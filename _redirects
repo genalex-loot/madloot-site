@@ -5,14 +5,7 @@ https://www.getmadloot.com/*  https://getmadloot.com/:splat  301
 https://madloot.app/*         https://getmadloot.com/:splat  301
 https://www.madloot.app/*     https://getmadloot.com/:splat  301
 
-# Pretty paths for legal and support pages
-/privacy  /privacy.html  200
-/privacy/ /privacy.html  200
-/terms    /terms.html    200
-/terms/   /terms.html    200
-/support  /support.html  200
-/support/ /support.html  200
-
-# Web app
+# Web app. Leave /privacy, /terms, and /support to Cloudflare Pages'
+# automatic .html → extensionless handling so those paths do not 308-loop.
 /app.html /app/ 301
-/app      /app/ 200
+/app      /app/ 301

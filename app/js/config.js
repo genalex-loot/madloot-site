@@ -20,9 +20,9 @@ export function getAuthRedirectUrl() {
 }
 
 export const LEGAL = {
-  privacy: '/privacy.html',
-  terms: '/terms.html',
-  support: '/support.html',
+  privacy: '/privacy',
+  terms: '/terms',
+  support: '/support',
   home: '/',
 };
 
