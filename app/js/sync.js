@@ -50,7 +50,7 @@ function uniqueDays(days) {
   return Array.from(new Set(days)).sort();
 }
 
-function hasPremium(state, now = new Date()) {
+export function hasPremium(state, now = new Date()) {
   if (state.subscribed) return true;
   if (state.premiumUntil && new Date(state.premiumUntil).getTime() > now.getTime()) return true;
   return false;

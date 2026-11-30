@@ -106,6 +106,16 @@ export const GIVEAWAY_SELECT = [
   'raw_categories',
   'collected_at',
   'updated_at',
+  'contest_type',
+  'entry_method',
+  'premium_vetted',
+  'entry_fee_usd',
+  'prize_value_usd',
+  'prize_value_basis',
+  'has_amoe',
+  'state_restrictions',
+  'location_required_states',
+  'premium_tier',
 ].join(',');
 
 function toNumber(value) {
@@ -115,6 +125,10 @@ function toNumber(value) {
 }
 
 function entryKindFromRow(row) {
+  if (row.entry_method === 'charity_raffle' || row.paid_kind === 'charity_raffle') return 'charity_raffle';
+  if (row.entry_method === 'merch_purchase') return 'buy_in';
+  if (row.entry_method === 'paid_fee') return 'skill_fee';
+  if (row.entry_method === 'free') return 'free';
   if (row.entry_type === 'free' || !row.entry_type) return 'free';
   if (row.paid_kind === 'buy_in' || row.paid_kind === 'skill_fee') return row.paid_kind;
   if (row.is_skill) return 'skill_fee';
@@ -140,7 +154,7 @@ export function mapGiveawayRow(row) {
     title: row.title,
     sponsor: row.sponsor ?? null,
     prize: row.prize ?? null,
-    prize_value: toNumber(row.prize_value),
+    prize_value: toNumber(row.prize_value_usd) ?? toNumber(row.prize_value),
     type: row.type ?? row.category ?? 'giveaway',
     category: row.category ?? row.type ?? 'giveaway',
     entry_frequency: row.entry_frequency ?? 'unknown',
@@ -190,12 +204,27 @@ export function mapGiveawayRow(row) {
     collected_at: row.collected_at ?? null,
     updated_at: row.updated_at ?? null,
     raw_categories: row.raw_categories ?? [],
+    contest_type: row.contest_type ?? null,
+    entry_method: row.entry_method ?? null,
+    premium_vetted: Boolean(row.premium_vetted),
+    premium_tier: row.premium_tier ?? null,
+    has_amoe: row.has_amoe ?? Boolean(row.amoe),
+    prize_value_basis: row.prize_value_basis ?? null,
+    state_restrictions: row.state_restrictions ?? null,
+    location_required_states: Array.isArray(row.location_required_states)
+      ? row.location_required_states.map((s) => String(s).toUpperCase())
+      : [],
+    entry_fee_usd: toNumber(row.entry_fee_usd),
   };
 }
 
 export function entryKind(listing) {
+  if (listing.entry_method === 'charity_raffle' || listing.contest_type === 'charity_raffle') return 'charity_raffle';
+  if (listing.entry_method === 'merch_purchase') return 'buy_in';
+  if (listing.entry_method === 'paid_fee') return 'skill_fee';
+  if (listing.entry_method === 'free') return 'free';
   const kind = listing.entry_cost?.kind;
-  if (kind === 'buy_in' || kind === 'skill_fee' || kind === 'free') return kind;
+  if (kind === 'charity_raffle' || kind === 'buy_in' || kind === 'skill_fee' || kind === 'free') return kind;
   if (
     listing.entry_cost?.skill &&
     ((listing.entry_cost.fee_usd ?? listing.entry_cost.amount) != null ||
@@ -309,6 +338,10 @@ export function feeBadgeLabel(listing) {
 
 export function costLabel(listing) {
   const kind = entryKind(listing);
+  if (kind === 'charity_raffle') {
+    const states = (listing.location_required_states || []).join(', ');
+    return states ? `Charity raffle · ${states} only` : 'Charity raffle';
+  }
   if (kind === 'buy_in') return 'Free to enter (purchase optional)';
   if (kind === 'skill_fee') return feeBadgeLabel(listing) || 'Paid skill contest';
   const c = listing.entry_cost || { tier: 'free', amount: null };
@@ -361,6 +394,7 @@ export async function fetchLiveCatalog(force = false) {
       const { data, error } = await supabase
         .from('giveaways')
         .select(GIVEAWAY_SELECT)
+        .or('premium_tier.is.null,premium_tier.eq.free_preview')
         .order('id', { ascending: true })
         .range(from, from + PAGE_SIZE - 1);
       if (error) throw error;

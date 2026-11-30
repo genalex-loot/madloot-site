@@ -39,7 +39,21 @@ import {
   markEntered,
   pullProfile,
   enableEndingSoonAlerts,
+  hasPremium,
 } from './sync.js';
+import {
+  premiumCopy,
+  fillCopy,
+  formatPrizeUsd,
+  formatFeeUsd,
+  entryMethodBadge,
+  formatHeader,
+  moreRowLabel,
+  raffleVisibleToUser,
+  fetchPremiumSummary,
+  fetchPremiumTeasers,
+  fetchPremiumContests,
+} from './premium.js';
 
 const state = {
   listings: [],
@@ -62,6 +76,12 @@ const state = {
   authMessage: '',
   pendingAction: null,
   toast: '',
+  premiumSummary: { live_count: 0, top_prize_usd: null },
+  premiumTeasers: [],
+  premiumListings: [],
+  premiumError: null,
+  premiumLoading: true,
+  premiumChip: 'all',
 };
 
 const el = (id) => document.getElementById(id);
@@ -90,8 +110,15 @@ function toast(message) {
   }
 }
 
+function isPremiumUser() {
+  return hasPremium(state.game);
+}
+
 function visibleListings() {
   let list = state.listings;
+  if (state.view === 'premium') {
+    return [];
+  }
   if (state.view === 'browse') {
     list = openListings(list);
   } else if (state.view === 'entered') {
@@ -107,7 +134,11 @@ function visibleListings() {
 }
 
 function selectedListing() {
-  return state.listings.find((item) => item.id === state.selectedId) || null;
+  return (
+    state.listings.find((item) => item.id === state.selectedId) ||
+    state.premiumListings.find((item) => item.id === state.selectedId) ||
+    null
+  );
 }
 
 function openCount() {
@@ -125,6 +156,13 @@ function renderMeta() {
       count.textContent = `${shown} entered`;
     } else if (state.view === 'saved') {
       count.textContent = `${shown} saved`;
+    } else if (state.view === 'premium') {
+      const n = isPremiumUser()
+        ? visiblePremiumListings().length
+        : (state.premiumSummary.live_count || 0);
+      count.textContent = state.premiumLoading
+        ? 'Loading Premium Contests…'
+        : `${n} Premium Contests`;
     } else {
       count.textContent = state.loading
         ? 'Loading giveaways…'
@@ -202,6 +240,187 @@ function cardHtml(listing) {
   `;
 }
 
+
+function visiblePremiumListings() {
+  let list = state.premiumListings.filter((item) => raffleVisibleToUser(item, state.profile));
+  if (state.premiumChip && state.premiumChip !== 'all') {
+    list = list.filter((item) => (item.entry_method || 'free') === state.premiumChip);
+  }
+  if (state.query) {
+    const q = state.query.toLowerCase();
+    list = list.filter((item) => {
+      const hay = `${item.title || ''} ${item.sponsor || ''} ${item.prize || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+  return list;
+}
+
+function badgeForPremium(item) {
+  const states = (item.location_required_states || []).join(', ');
+  const fee = formatFeeUsd(item.entry_fee_usd ?? item.entry_cost?.fee_usd);
+  return entryMethodBadge(item.entry_method || 'free', { fee, states });
+}
+
+function lockedCardHtml(item) {
+  const value = formatPrizeUsd(item.prize_value) || 'Big prize';
+  const badge = badgeForPremium(item);
+  const prize = item.prize || 'A vetted high-value contest';
+  return `
+    <article class="card premium-card is-locked" data-open-paywall="1">
+      <div class="card-top">
+        <span class="cat">🏆 ${escapeHtml(badge)}</span>
+        <span class="countdown">Premium</span>
+      </div>
+      <p class="card-prize-lg">${escapeHtml(value)}</p>
+      <p class="card-prize">${escapeHtml(prize)}</p>
+      <h3 class="card-title">Premium Contest</h3>
+      <p class="card-meta card-meta-blur"><span>Sponsor hidden until you unlock</span><span>Dates hidden until you unlock</span></p>
+      <div class="card-tags">
+        <span class="tag tag-gold">${escapeHtml(badge)}</span>
+        ${item.has_amoe ? '<span class="tag">No purchase necessary</span>' : ''}
+      </div>
+    </article>
+  `;
+}
+
+function premiumCardHtml(listing) {
+  const entered = Boolean(state.entries[listing.id]);
+  const saved = Boolean(state.favorites[listing.id]);
+  const ended = !isActiveListing(listing);
+  const value = prizeValueLabel(listing);
+  const countdown = formatCountdown(listing);
+  const urgent = listing.days_left != null && listing.days_left >= 0 && listing.days_left <= 3;
+  const badge = badgeForPremium(listing);
+  return `
+    <article class="card premium-card ${ended ? 'is-ended' : ''}" data-open="${escapeHtml(listing.id)}">
+      <div class="card-top">
+        <span class="cat">🏆 ${escapeHtml(badge)}</span>
+        <span class="countdown ${urgent ? 'is-urgent' : ''} ${ended ? 'is-ended' : ''}">${escapeHtml(countdown)}</span>
+      </div>
+      ${value ? `<p class="card-prize-lg">${escapeHtml(value)}</p>` : ''}
+      <h3 class="card-title">${escapeHtml(listing.title)}</h3>
+      <p class="card-prize">${escapeHtml(prizeLabel(listing))}</p>
+      <p class="card-meta">
+        ${listing.sponsor ? `<span>${escapeHtml(listing.sponsor)}</span>` : ''}
+        <span>${escapeHtml(listing.state_restrictions || locationLabel(listing))}</span>
+      </p>
+      <div class="card-tags">
+        <span class="tag tag-gold">${escapeHtml(badge)}</span>
+        ${listing.has_amoe ? '<span class="tag">No purchase necessary</span>' : ''}
+        ${entered ? '<span class="tag tag-green">Entered</span>' : ''}
+        ${saved ? '<span class="tag">Saved</span>' : ''}
+      </div>
+    </article>
+  `;
+}
+
+function paywallCardHtml() {
+  const count = state.premiumSummary.live_count || 0;
+  const top = formatPrizeUsd(state.premiumSummary.top_prize_usd) || 'big prizes';
+  const perks = premiumCopy.paywall.perks.map((line) =>
+    `<li>${escapeHtml(fillCopy(line, { count, topPrize: top }))}</li>`
+  ).join('');
+  const price = fillCopy(premiumCopy.paywall.price, { store: 'the App Store or Google Play' });
+  return `
+    <div class="premium-cta-card" id="premium-cta">
+      <h3>${escapeHtml(premiumCopy.paywall.title)}</h3>
+      <p>${escapeHtml(premiumCopy.locked.teaser)}</p>
+      <ul>${perks}</ul>
+      <p><strong>${escapeHtml(price)}</strong></p>
+      <p>${escapeHtml(premiumCopy.paywall.cancelAnytime)}</p>
+      <p>${escapeHtml(premiumCopy.goPremiumWebNote)}</p>
+      ${state.user
+        ? `<a class="btn btn-gold" href="/#pricing">See Premium details</a>`
+        : `<button type="button" class="btn btn-gold" data-open-signin="1">${escapeHtml(premiumCopy.paywall.cta)}</button>`}
+    </div>
+  `;
+}
+
+function renderPremium() {
+  const panel = el('premium-panel');
+  const filters = el('premium-filters');
+  const grid = el('grid');
+  if (!panel) return;
+  const onPremiumTab = state.view === 'premium';
+  const onBrowse = state.view === 'browse';
+  const show = onPremiumTab || onBrowse;
+  panel.hidden = !show;
+  if (filters) {
+    const showFilters = onPremiumTab && isPremiumUser();
+    filters.hidden = !showFilters;
+    if (showFilters) {
+      filters.querySelectorAll('[data-premium-chip]').forEach((btn) => {
+        const on = btn.getAttribute('data-premium-chip') === state.premiumChip;
+        btn.classList.toggle('is-active', on);
+      });
+    }
+  }
+  if (grid && onPremiumTab) grid.hidden = true;
+  else if (grid) grid.hidden = false;
+  if (!show) {
+    panel.innerHTML = '';
+    return;
+  }
+
+  const header = formatHeader(state.premiumSummary);
+  const compact = onBrowse && !onPremiumTab;
+  let body = '';
+  if (state.premiumLoading) {
+    body = '<p class="premium-empty">Loading Premium Contests…</p>';
+  } else if (state.premiumError && !(state.premiumSummary.live_count || state.premiumTeasers.length || state.premiumListings.length)) {
+    body = `<p class="premium-empty">${escapeHtml(state.premiumError)}</p>`;
+  } else if (isPremiumUser()) {
+    const items = visiblePremiumListings();
+    if (!items.length) {
+      body = '<p class="premium-empty">No Premium Contests match these filters right now. Check back after the daily 8 AM CT refresh.</p>';
+    } else {
+      body = `<div class="premium-grid">${items.map(premiumCardHtml).join('')}</div>`;
+    }
+  } else {
+    const teasers = state.premiumTeasers || [];
+    const cards = teasers.map(lockedCardHtml).join('');
+    const more = moreRowLabel(state.premiumSummary, teasers.length);
+    body = `
+      ${cards ? `<div class="premium-grid">${cards}</div>` : '<p class="premium-empty">Premium Contests are being prepared. Check back soon.</p>'}
+      ${more ? `<p class="premium-more">${escapeHtml(more)}</p>` : ''}
+      ${paywallCardHtml()}
+    `;
+  }
+
+  panel.innerHTML = `
+    <div class="premium-panel-head">
+      <div>
+        <p class="premium-kicker">${escapeHtml(premiumCopy.hook)}</p>
+        <h2 id="premium-heading">${escapeHtml(premiumCopy.sectionName)}</h2>
+        <p class="premium-sub">${escapeHtml(compact ? premiumCopy.sectionTagline : premiumCopy.headline)}</p>
+      </div>
+      <p class="premium-header-count">${escapeHtml(header)}</p>
+    </div>
+    ${body}
+    <p class="premium-disclaimer">${escapeHtml(premiumCopy.disclaimer)}</p>
+  `;
+}
+
+async function loadPremium() {
+  try {
+    const summary = await fetchPremiumSummary();
+    state.premiumSummary = summary;
+    if (isPremiumUser()) {
+      state.premiumListings = await fetchPremiumContests();
+      state.premiumTeasers = [];
+    } else {
+      state.premiumTeasers = await fetchPremiumTeasers();
+      state.premiumListings = [];
+    }
+    state.premiumError = null;
+  } catch (err) {
+    state.premiumError = err.message || 'Could not load Premium Contests.';
+  } finally {
+    state.premiumLoading = false;
+  }
+}
+
 function renderGrid() {
   const grid = el('grid');
   const empty = el('empty');
@@ -236,6 +455,9 @@ function renderGrid() {
         empty.innerHTML = '<h2>No entered giveaways yet</h2><p>Open a giveaway and tap Mark as Entered after you enter on the official site.</p>';
       } else if (state.view === 'saved') {
         empty.innerHTML = '<h2>Nothing saved yet</h2><p>Save a giveaway to keep it here, in sync with your Mad Loot account.</p>';
+      } else if (state.view === 'premium') {
+        empty.hidden = true;
+        empty.innerHTML = '';
       } else if (state.error && !state.listings.length) {
         empty.innerHTML = '<h2>The live list could not be loaded</h2><p>Check your connection, then use Refresh. Mad Loot does not show placeholder giveaways.</p>';
       } else {
@@ -244,6 +466,7 @@ function renderGrid() {
     }
   }
   renderMeta();
+  renderPremium();
 }
 
 function renderDetail() {
@@ -276,9 +499,10 @@ function renderDetail() {
       <h2 id="drawer-title">${escapeHtml(listing.title)}</h2>
       <p class="drawer-prize">${escapeHtml(prizeLabel(listing))}</p>
       <div class="card-tags">
-        <span class="tag">${escapeHtml(costLabel(listing))}</span>
-        ${isNationwide(listing) ? '<span class="tag">Nationwide</span>' : ''}
+        <span class="tag">${escapeHtml(listing.premium_vetted ? badgeForPremium(listing) : costLabel(listing))}</span>
+        ${isNationwide(listing) && listing.entry_method !== 'charity_raffle' ? '<span class="tag">Nationwide</span>' : ''}
         ${value ? `<span class="tag tag-gold">${escapeHtml(value)} value</span>` : ''}
+        ${listing.has_amoe ? '<span class="tag">No purchase necessary</span>' : ''}
         <span class="tag ${ended ? 'is-ended' : ''}">${escapeHtml(formatCountdown(listing))}</span>
       </div>
       <dl class="facts">
@@ -288,21 +512,26 @@ function renderDetail() {
         ${listing.entry_frequency && listing.entry_frequency !== 'unknown' ? `<div><dt>How often</dt><dd>${escapeHtml(String(listing.entry_frequency).replace(/_/g, ' '))}</dd></div>` : ''}
       </dl>
       <section>
-        <h3>Entry rules</h3>
+        <h3>How to enter</h3>
+        ${listing.has_amoe || listing.entry_cost?.amoe ? `<p><strong>No purchase necessary.</strong> ${escapeHtml(listing.entry_cost?.amoe || premiumCopy.npn)}</p>` : ''}
+        ${listing.state_restrictions ? `<p>${escapeHtml(listing.state_restrictions)}</p>` : ''}
         <p>${escapeHtml(eligibilitySummary(listing))}</p>
         ${listing.entry_cost?.notes ? `<p>${escapeHtml(listing.entry_cost.notes)}</p>` : ''}
-        ${listing.entry_cost?.purchase_offer ? `<p>${escapeHtml(listing.entry_cost.purchase_offer)}</p>` : ''}
-        ${listing.entry_cost?.amoe ? `<p><strong>No purchase necessary:</strong> ${escapeHtml(listing.entry_cost.amoe)}</p>` : ''}
-        ${isPaidListing(listing) ? '<p class="fine-print">Mad Loot does not collect entry fees and never collects card information. If this contest charges a fee, you pay the organizer directly on their official site.</p>' : ''}
+        ${listing.entry_cost?.purchase_offer ? `<p>Optional: purchases earn entries on the sponsor's site. ${escapeHtml(listing.entry_cost.purchase_offer)}</p>` : ''}
+        ${listing.prize_value_basis ? `<p class="fine-print">Prize value as stated by the sponsor (${escapeHtml(listing.prize_value_basis.replaceAll('_', ' '))}).</p>` : ''}
+        ${isPaidListing(listing) || listing.entry_method === 'charity_raffle' || listing.entry_method === 'paid_fee' || listing.entry_method === 'merch_purchase' ? `<p class="fine-print">${escapeHtml(premiumCopy.neverSells)} If there is a fee, purchase, or ticket, you pay the sponsor directly on their official site. Mad Loot never collects card information.</p>` : ''}
       </section>
       <div class="drawer-actions">
-        ${official ? `<a class="btn btn-lg" href="${escapeHtml(official)}" target="_blank" rel="noopener noreferrer">Enter on official site</a>` : ''}
-        ${rules && rules !== official ? `<a class="btn btn-ghost" href="${escapeHtml(rules)}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ''}
+        ${listing.premium_vetted
+          ? `${rules ? `<a class="btn btn-lg" href="${escapeHtml(rules)}" target="_blank" rel="noopener noreferrer">${escapeHtml(premiumCopy.cardButton)}</a>` : ''}
+             ${official && official !== rules ? `<a class="btn btn-ghost" href="${escapeHtml(official)}" target="_blank" rel="noopener noreferrer">Sponsor's site</a>` : ''}`
+          : `${official ? `<a class="btn btn-lg" href="${escapeHtml(official)}" target="_blank" rel="noopener noreferrer">Enter on official site</a>` : ''}
+             ${rules && rules !== official ? `<a class="btn btn-ghost" href="${escapeHtml(rules)}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ''}`}
         <button type="button" class="btn ${entered ? 'btn-ghost' : 'btn-lg'}" data-action="enter" ${entered ? 'disabled' : ''}>${entered ? 'Entered' : 'Mark as Entered'}</button>
         <button type="button" class="btn btn-ghost" data-action="save">${saved ? 'Saved · Remove' : 'Save'}</button>
         <button type="button" class="btn btn-ghost" data-action="remind">Remind me</button>
       </div>
-      <p class="fine-print">Mad Loot lists giveaways. It does not run them and does not promise that you will win. Always read the official rules.</p>
+      <p class="fine-print">${escapeHtml(listing.premium_vetted ? premiumCopy.disclaimer : 'Mad Loot lists giveaways. It does not run them and does not promise that you will win. Always read the official rules.')}</p>
     </div>
   `;
   drawer.hidden = false;
@@ -506,6 +735,7 @@ async function loadCatalog(force = false) {
   state.error = snap.error;
   state.loading = false;
   state.refreshing = false;
+  await loadPremium();
   renderGrid();
   renderDetail();
 }
@@ -516,9 +746,10 @@ async function loadUserData() {
     state.favorites = {};
     state.game = { ...defaultGame };
     state.profile = null;
+    renderAuthButton();
+    await loadPremium();
     renderGrid();
     renderDetail();
-    renderAuthButton();
     return;
   }
   try {
@@ -537,6 +768,7 @@ async function loadUserData() {
     console.warn('Mad Loot: could not sync account data', err);
   }
   renderAuthButton();
+  await loadPremium();
   renderGrid();
   renderDetail();
 }
@@ -693,6 +925,23 @@ function bind() {
       renderGrid();
       return;
     }
+    const pChip = e.target.closest('[data-premium-chip]');
+    if (pChip) {
+      state.premiumChip = pChip.getAttribute('data-premium-chip');
+      renderGrid();
+      return;
+    }
+    if (e.target.closest('[data-open-paywall]')) {
+      state.view = 'premium';
+      renderNav();
+      renderGrid();
+      requestAnimationFrame(() => el('premium-cta')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    if (e.target.closest('[data-open-signin]')) {
+      openAuth(state.user ? 'account' : 'signin');
+      return;
+    }
     const card = e.target.closest('[data-open]');
     if (card) {
       state.selectedId = card.getAttribute('data-open');
@@ -807,5 +1056,8 @@ window.__madloot = {
     error: state.error,
     updatedAt: state.updatedAt,
     user: state.user?.email || null,
+    premium: isPremiumUser(),
+    premiumCount: state.premiumSummary.live_count,
+    premiumLoaded: !state.premiumLoading,
   }),
 };

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mad Loot — Browse US giveaways</title>
+  <title>Mad Loot — Browse US giveaways and Premium Contests</title>
   <meta name="description" content="Browse a live list of open US giveaways, create a free Mad Loot account, and track entries in your browser. The list refreshes every day at 8 AM CT. The mobile app is not in the App Store or Google Play yet.">
   <link rel="canonical" href="https://getmadloot.com/app/">
   <meta name="theme-color" content="#0a0a0a">
@@ -100,6 +100,7 @@
       </a>
       <nav class="view-nav" aria-label="Giveaway lists">
         <button type="button" class="is-active" data-view="browse">Browse</button>
+        <button type="button" data-view="premium">Premium</button>
         <button type="button" data-view="entered">Entered</button>
         <button type="button" data-view="saved">Saved</button>
       </nav>
@@ -144,11 +145,20 @@
 
       <nav class="filters mobile-views" aria-label="Giveaway lists">
         <button type="button" class="chip is-active" data-view="browse">Browse</button>
+        <button type="button" class="chip" data-view="premium">Premium</button>
         <button type="button" class="chip" data-view="entered">Entered</button>
         <button type="button" class="chip" data-view="saved">Saved</button>
       </nav>
 
       <p class="banner" id="error-banner" hidden></p>
+      <section class="premium-panel" id="premium-panel" aria-labelledby="premium-heading" hidden></section>
+      <div class="premium-filters" id="premium-filters" hidden role="toolbar" aria-label="Premium Contests filters">
+        <button type="button" class="chip is-active" data-premium-chip="all">All</button>
+        <button type="button" class="chip" data-premium-chip="free">Free to enter</button>
+        <button type="button" class="chip" data-premium-chip="paid_fee">Skill contests</button>
+        <button type="button" class="chip" data-premium-chip="merch_purchase">Merch giveaways</button>
+        <button type="button" class="chip" data-premium-chip="charity_raffle">Charity raffles</button>
+      </div>
       <div class="grid" id="grid" aria-live="polite"></div>
       <div class="empty" id="empty" hidden></div>
     </div>
