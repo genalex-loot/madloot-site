@@ -750,6 +750,11 @@ a:hover { color: var(--text); }
   gap: 0.4rem;
   margin: 0 0 1rem;
 }
+.premium-panel[hidden],
+.premium-filters[hidden],
+#grid[hidden] {
+  display: none !important;
+}
 .premium-cta-card {
   margin-top: 0.85rem;
   padding: 1rem 1.05rem;
