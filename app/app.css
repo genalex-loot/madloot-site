@@ -638,13 +638,29 @@ a:hover { color: var(--text); }
   .grid { grid-template-columns: repeat(3, 1fr); }
 }
 
+/* Phone view tabs (Browse / Premium / Entered / Saved). The hide rule must
+   come before the max-width query, or it overrides it and phones get no tabs. */
+.mobile-views { display: none; margin: 0 0 1rem; }
+
 @media (max-width: 699px) {
   .brand-name { display: none; }
   #account-btn { max-width: 7.5rem; }
   .mobile-views { display: flex; }
 }
 
-.mobile-views { display: none; }
+/* Moved from an inline <style> in app/index.html, which the site's
+   Content-Security-Policy (style-src 'self') blocks. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
