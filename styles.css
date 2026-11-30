@@ -983,3 +983,5 @@ h1, h2, h3 { letter-spacing: 0.01em; }
   box-shadow: 0 0 1.1rem rgba(182, 255, 59, 0.35), inset 0 -3px 0 rgba(62, 138, 0, 0.85);
 }
 .btn:not([class*="btn-"]):hover { box-shadow: 0 0 1.5rem rgba(182, 255, 59, 0.5), inset 0 -3px 0 rgba(62, 138, 0, 0.85); }
+/* Keep a side gutter on phones for Submit, Privacy, Terms and Support. */
+.wrap.prose { width: min(100% - 2.5rem, var(--measure)); }
