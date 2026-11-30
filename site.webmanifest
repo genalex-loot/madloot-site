@@ -4,8 +4,8 @@
   "description": "Mad Loot is a US giveaway and sweepstakes finder from GenAlex Industries LLC. Browse the live web app at GetMadLoot.com/app, or join the waitlist for the mobile app.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0a0a0a",
-  "theme_color": "#0a0a0a",
+  "background_color": "#071552",
+  "theme_color": "#071552",
   "icons": [
     {
       "src": "/icon-192.png",

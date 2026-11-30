@@ -2,3 +2,6 @@ Instrument Serif and Outfit are licensed under the SIL Open Font License, Versio
 https://scripts.sil.org/OFL
 https://fonts.google.com/specimen/Instrument+Serif
 https://fonts.google.com/specimen/Outfit
+
+Russo One is licensed under the SIL Open Font License, Version 1.1.
+https://fonts.google.com/specimen/Russo+One
