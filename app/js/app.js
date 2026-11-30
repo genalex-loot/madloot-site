@@ -88,6 +88,35 @@ const state = {
 
 const el = (id) => document.getElementById(id);
 
+// Per-giveaway "Reminder on" state for this browser. The account-level
+// ending-soon alert setting lives in the profile; this only tracks which
+// giveaways the user asked to be reminded about, so the button can toggle.
+const REMINDERS_KEY = 'madloot.webReminders';
+function loadReminders() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(REMINDERS_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+function saveReminders(map) {
+  try { localStorage.setItem(REMINDERS_KEY, JSON.stringify(map)); } catch { /* storage unavailable */ }
+}
+function remindersFor(userId) {
+  const all = loadReminders();
+  return (userId && all[userId] && typeof all[userId] === 'object') ? all[userId] : {};
+}
+function setReminder(userId, id, on) {
+  if (!userId) return;
+  const all = loadReminders();
+  const mine = { ...(all[userId] || {}) };
+  if (on) mine[id] = new Date().toISOString();
+  else delete mine[id];
+  all[userId] = mine;
+  saveReminders(all);
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -455,9 +484,9 @@ function renderGrid() {
     empty.hidden = items.length > 0;
     if (!items.length && !state.loading) {
       if (state.view === 'entered' && !state.user) {
-        empty.innerHTML = '<h2>Sign in to track entries</h2><p>Create a free account to mark giveaways as entered. Your list stays in sync with the Mad Loot app.</p>';
+        empty.innerHTML = '<h2>Sign in to track entries</h2><p>Create a free account to mark giveaways as entered. Your list stays in sync with the Mad Loot app.</p><button type="button" class="btn" data-open-signup="1">Create a free account</button>';
       } else if (state.view === 'saved' && !state.user) {
-        empty.innerHTML = '<h2>Sign in to save giveaways</h2><p>Create a free account to save giveaways and pick up the same list on your phone.</p>';
+        empty.innerHTML = '<h2>Sign in to save giveaways</h2><p>Create a free account to save giveaways and pick up the same list on your phone.</p><button type="button" class="btn" data-open-signup="1">Create a free account</button>';
       } else if (state.view === 'entered') {
         empty.innerHTML = '<h2>No entered giveaways yet</h2><p>Open a giveaway and tap Mark as Entered after you enter on the official site.</p>';
       } else if (state.view === 'saved') {
@@ -493,6 +522,7 @@ function renderDetail() {
   }
   const entered = Boolean(state.entries[listing.id]);
   const saved = Boolean(state.favorites[listing.id]);
+  const reminded = Boolean(state.user && remindersFor(state.user.id)[listing.id]);
   const ended = !isActiveListing(listing);
   const value = prizeValueLabel(listing);
   const rules = listing.rules_url || listing.source_url;
@@ -536,7 +566,7 @@ function renderDetail() {
              ${rules && rules !== official ? `<a class="btn btn-ghost" href="${escapeHtml(rules)}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ''}`}
         <button type="button" class="btn ${entered ? 'btn-ghost' : 'btn-lg'}" data-action="enter" ${entered ? 'disabled' : ''}>${entered ? 'Entered' : 'Mark as Entered'}</button>
         <button type="button" class="btn btn-ghost" data-action="save">${saved ? 'Saved · Remove' : 'Save'}</button>
-        <button type="button" class="btn btn-ghost" data-action="remind">Remind me</button>
+        <button type="button" class="btn btn-ghost" data-action="remind" aria-pressed="${reminded ? 'true' : 'false'}">${reminded ? 'Reminder on' : 'Remind me'}</button>
       </div>
       <p class="fine-print">${escapeHtml(listing.premium_vetted ? premiumCopy.disclaimer : 'Mad Loot lists giveaways. It does not run them and does not promise that you will win. Always read the official rules.')}</p>
     </div>
@@ -817,6 +847,12 @@ async function onSave(id) {
 
 async function onRemind(id) {
   if (!requireUser({ type: 'remind', id })) return;
+  if (remindersFor(state.user.id)[id]) {
+    setReminder(state.user.id, id, false);
+    toast('Reminder off for this giveaway.');
+    renderDetail();
+    return;
+  }
   try {
     if (!state.favorites[id]) {
       const savedAt = await addFavorite(id);
@@ -825,6 +861,7 @@ async function onRemind(id) {
     const alerts = await enableEndingSoonAlerts(state.profile);
     if (state.profile) state.profile = { ...state.profile, alerts };
     else state.profile = { alerts };
+    setReminder(state.user.id, id, true);
     toast('Saved. Ending-soon reminders are on in your account.');
     renderGrid();
     renderDetail();
@@ -943,6 +980,10 @@ function bind() {
       renderNav();
       renderGrid();
       requestAnimationFrame(() => el('premium-cta')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    if (e.target.closest('[data-open-signup]')) {
+      openAuth(state.user ? 'account' : 'signup');
       return;
     }
     if (e.target.closest('[data-open-signin]')) {
