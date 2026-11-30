@@ -261,103 +261,33 @@ export async function pullGameFromCloud() {
   };
 }
 
-async function pushGameProfile(state, userId) {
-  const client = getSupabaseClient();
-  const { error } = await client.from('game_profiles').upsert(
-    {
-      user_id: userId,
-      credits: state.credits,
-      streak: state.streak,
-      longest_streak: state.longestStreak,
-      last_entry_day: state.lastEntryDay,
-      streak_freezes: state.streakFreezes,
-      entry_credit_packs_granted: state.entryCreditPacksGranted,
-      badges: state.badges,
-      last_active_at: state.lastActiveAt,
-      purchased_cosmetics: state.purchasedCosmetics,
-      active_theme: state.activeTheme,
-      drawing_entries: state.drawingEntries,
-      amoe_entries: state.amoeEntries,
-      entries_toward_interstitial: state.entriesTowardInterstitial,
-      premium_freeze_month_granted: state.premiumFreezeMonthGranted,
-    },
-    { onConflict: 'user_id' },
-  );
-  if (error) console.warn('Mad Loot: could not save rewards to the cloud', error.message);
-}
-
-async function insertNewLedgerRows(state, userId, previousIds) {
-  const client = getSupabaseClient();
-  const fresh = (state.creditLedger || []).filter((entry) => !previousIds.has(entry.id));
-  if (!fresh.length) return;
-  const { error } = await client.from('credit_ledger').insert(
-    fresh.map((entry) => ({
-      user_id: userId,
-      ledger_type: entry.type,
-      amount: entry.amount,
-      reason: entry.reason,
-      meta: { ...(entry.meta ?? {}), client_id: entry.id },
-      created_at: entry.at,
-    })),
-  );
-  if (error) console.warn('Mad Loot: could not sync credit history', error.message);
-}
-
 /**
- * Mark a giveaway as entered using the same tables and streak rules as the mobile app:
- * entries, activity_days, and game_profiles (plus credit_ledger when a 12-entry pack is earned).
+ * Mark a giveaway as entered. The server (record_entries RPC) records the entry, the ET activity
+ * day and the entry streak, and awards any entry credits. Credits can't be written from the browser.
  */
 export async function markEntered(giveawayId, currentGame) {
   const client = getSupabaseClient();
   const userId = await getSignedInUserId();
   if (!userId) throw new Error('Sign in to track entries.');
 
-  const state = currentGame && currentGame.entries ? currentGame : (await pullGameFromCloud()) || { ...defaultGame };
-  if (state.entries[giveawayId]) {
-    return { state, already: true, message: 'Already logged' };
+  const before = currentGame && currentGame.entries ? currentGame : (await pullGameFromCloud()) || { ...defaultGame };
+  if (before.entries[giveawayId]) {
+    return { state: before, already: true, message: 'Already logged' };
   }
 
-  const today = localDateKey();
-  const enteredAt = new Date().toISOString();
-  const previousLedgerIds = new Set((state.creditLedger || []).map((e) => e.id));
-  const { streak, freezesUsed } = applyStreakOnEntry(state, today);
-  let next = {
-    ...state,
-    entries: { ...state.entries, [giveawayId]: enteredAt },
-    activityDays: uniqueDays([...(state.activityDays || []), today]),
-    lastEntryDay: today,
-    streak,
-    longestStreak: Math.max(state.longestStreak || 0, streak),
-    streakFreezes: (state.streakFreezes || 0) - freezesUsed,
-    lastActiveAt: enteredAt,
-  };
-  next = grantEntryPacks(next);
-  next.badges = badgeFor(next);
-
-  const { error: entryError } = await client.from('entries').insert({
-    user_id: userId,
-    giveaway_id: giveawayId,
-    entered_at: enteredAt,
-  });
-  if (entryError) {
-    if (entryError.code === '23505' || /duplicate|already exists/i.test(entryError.message || '')) {
-      return { state: { ...state, entries: { ...state.entries, [giveawayId]: state.entries[giveawayId] || enteredAt } }, already: true, message: 'Already logged' };
-    }
-    throw new Error(entryError.message || 'Could not save this entry.');
+  const { data, error } = await client.rpc('record_entries', { p_giveaway_ids: [giveawayId] });
+  if (error) throw new Error(error.message || 'Could not save this entry.');
+  const result = Array.isArray(data) ? data[0] : data;
+  const state = (await pullGameFromCloud()) || before;
+  if (!result || !result.ok) {
+    return { state, already: false, message: (result && result.message) || 'Could not save this entry.' };
   }
-
-  const { error: dayError } = await client.from('activity_days').insert({ user_id: userId, day: today });
-  if (dayError && dayError.code !== '23505' && !/duplicate|already exists/i.test(dayError.message || '')) {
-    console.warn('Mad Loot: could not sync activity days', dayError.message);
-  }
-
-  await pushGameProfile(next, userId);
-  await insertNewLedgerRows(next, userId, previousLedgerIds);
-
+  if (result.already) return { state, already: true, message: 'Already logged' };
+  const freezesUsed = result.freezes_used || 0;
   let message = 'Entry logged!';
   if (freezesUsed) message = `Streak saved with ${freezesUsed} freeze${freezesUsed === 1 ? '' : 's'}!`;
-  if (next.credits > state.credits) message = `Credit earned! You now have ${next.credits}.`;
-  return { state: next, already: false, message, freezesUsed };
+  if ((result.credits || 0) > 0) message = `Credit earned! You now have ${state.credits}.`;
+  return { state, already: false, message, freezesUsed };
 }
 
 export async function pullProfile() {
