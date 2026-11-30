@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submit a giveaway — Mad Loot</title>
+  <meta name="description" content="Companies and brands: submit a US giveaway or sweepstakes for review and listing on Mad Loot. Free to submit.">
+  <link rel="canonical" href="https://getmadloot.com/submit">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="index,follow">
+  <meta name="author" content="GenAlex Industries LLC">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mad Loot">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Submit a giveaway — Mad Loot">
+  <meta property="og:description" content="Companies and brands: submit a US giveaway or sweepstakes for review and listing on Mad Loot. Free to submit.">
+  <meta property="og:url" content="https://getmadloot.com/submit">
+  <meta property="og:image" content="https://getmadloot.com/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mad Loot logo: a white money bag with a green dollar sign and a gold tie, on black. The words Mad Loot and Loot the free stuff.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Submit a giveaway — Mad Loot">
+  <meta name="twitter:description" content="Companies and brands: submit a US giveaway or sweepstakes for review and listing on Mad Loot. Free to submit.">
+  <meta name="twitter:image" content="https://getmadloot.com/og.png">
+  <meta name="twitter:site" content="@madlootapp">
+  <meta name="twitter:image:alt" content="Mad Loot logo: a white money bag with a green dollar sign and a gold tie, on black. The words Mad Loot and Loot the free stuff.">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img src="/logo-128.png" width="36" height="36" alt="">
+        <span class="brand-name">Mad Loot</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/#about">About</a>
+        <a href="/#how-it-works">How it works</a>
+        <a href="/#safety">Safety</a>
+        <a href="/#faq">FAQ</a>
+      </nav>
+      <a class="btn" href="/app/">Browse Giveaways</a>
+    </div>
+  </header>
+
+  <main id="main" class="legal-page">
+    <article class="wrap prose">
+      <p class="eyebrow">For sponsors</p>
+      <h1>Submit a giveaway</h1>
+      <p class="effective">Run a giveaway or sweepstakes that's open to people in the US? Tell us about it. It's free to submit. We review every submission against the official rules before anything is listed, and we may decline or edit a listing.</p>
+      <hr class="rule">
+
+      <form id="submit-form" class="submit-form" novalidate>
+        <div class="submit-grid">
+          <div class="submit-field">
+            <label for="sub-company">Company name</label>
+            <input id="sub-company" name="company_name" type="text" autocomplete="organization" maxlength="200" required>
+          </div>
+          <div class="submit-field">
+            <label for="sub-contact">Your name</label>
+            <input id="sub-contact" name="contact_name" type="text" autocomplete="name" maxlength="200" required>
+          </div>
+          <div class="submit-field submit-wide">
+            <label for="sub-email">Email</label>
+            <input id="sub-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+          </div>
+          <div class="submit-field submit-wide">
+            <label for="sub-title">Giveaway title</label>
+            <input id="sub-title" name="giveaway_title" type="text" maxlength="300" required>
+          </div>
+          <div class="submit-field submit-wide">
+            <label for="sub-url">Link to the giveaway or official rules</label>
+            <input id="sub-url" name="giveaway_url" type="url" inputmode="url" maxlength="2000" placeholder="https://" required>
+          </div>
+          <div class="submit-field submit-wide">
+            <label for="sub-prize">Prize</label>
+            <input id="sub-prize" name="prize" type="text" maxlength="1000" placeholder="For example: Two PS5 consoles" required>
+          </div>
+          <div class="submit-field">
+            <label for="sub-value">Total prize value (USD)</label>
+            <input id="sub-value" name="prize_value_usd" type="number" inputmode="decimal" min="0" step="0.01" placeholder="1000">
+          </div>
+          <div class="submit-field">
+            <label for="sub-end">End date</label>
+            <input id="sub-end" name="end_date" type="date" required>
+          </div>
+          <fieldset class="submit-field submit-wide">
+            <legend>Who can enter (US)</legend>
+            <label class="submit-choice"><input type="radio" name="us_eligibility" value="all_us" checked> All 50 US states and DC</label>
+            <label class="submit-choice"><input type="radio" name="us_eligibility" value="some_states"> Only some US states</label>
+          </fieldset>
+          <div class="submit-field submit-wide">
+            <label for="sub-elig">Eligibility details (age, states, other limits)</label>
+            <textarea id="sub-elig" name="eligibility_details" rows="3" maxlength="2000" placeholder="For example: US residents 18+, excluding NY and FL"></textarea>
+          </div>
+          <div class="waitlist-hp" aria-hidden="true">
+            <label for="sub-website">Website</label>
+            <input id="sub-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+        </div>
+        <button class="btn btn-lg" type="submit">Submit giveaway</button>
+        <p class="fine-print">We only use these details to review your giveaway and contact you about it. See our <a href="/privacy">Privacy Policy</a>. Submitting doesn't guarantee a listing.</p>
+        <p class="form-status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </article>
+  </main>
+
+  <script src="/submit.js" defer></script>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="copyright">&copy; 2026 GenAlex Industries LLC</p>
+        <p class="disclaimer">Mad Loot is not affiliated with the sponsors of listed giveaways.</p>
+      </div>
+      <div>
+        <ul class="footer-links">
+          <li><a href="https://getmadloot.com/">GetMadLoot.com</a></li>
+          <li><a href="/#waitlist">Waitlist</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/support">Support</a></li>
+          <li><a href="/submit">Submit a giveaway</a></li>
+        </ul>
+        <ul class="social" aria-label="Mad Loot on social">
+          <li><a href="https://www.instagram.com/madlootapp/">Instagram</a></li>
+          <li><a href="https://www.tiktok.com/@madlootapp">TikTok</a></li>
+          <li><a href="https://www.facebook.com/madlootapp">Facebook</a></li>
+          <li><a href="https://x.com/madlootapp">X</a></li>
+        </ul>
+        <p class="fine-print">@madlootapp on Instagram, TikTok, Facebook, and X.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
