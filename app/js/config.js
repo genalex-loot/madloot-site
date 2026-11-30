@@ -27,7 +27,7 @@ export const LEGAL = {
 };
 
 export const SPONSOR = 'GenAlex Industries LLC (Mad Loot)';
-export const TAGLINE = 'Find giveaways to enter.';
+export const TAGLINE = 'Loot the free stuff.';
 
 /** Same threshold the mobile app uses when scoring “big prize” listings. */
 export const HIGH_VALUE_MIN = 500;
