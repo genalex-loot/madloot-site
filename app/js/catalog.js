@@ -23,14 +23,21 @@ export function getSupabaseClient() {
   return client;
 }
 
-/** Finder / catalog calendar day in America/Chicago (daily refresh is 8 AM CT). */
+/** Finder / catalog calendar day in America/New_York (daily refresh is 8 AM ET). */
 export function catalogToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Chicago',
+    timeZone: 'America/New_York',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(now);
+}
+
+export function isNewToday(iso, now = new Date()) {
+  if (!iso) return false;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return false;
+  return catalogToday(date) === catalogToday(now);
 }
 
 export function computeDaysLeft(endDate, now = new Date()) {
@@ -47,17 +54,16 @@ export function isActiveListing(listing, today = catalogToday()) {
 }
 
 export function formatCatalogUpdatedAt(iso) {
-  if (!iso) return 'Updated daily at 8 AM CT';
+  if (!iso) return 'Updated daily at 8 AM';
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Updated daily at 8 AM CT';
+  if (Number.isNaN(date.getTime())) return 'Updated daily at 8 AM';
+  if (catalogToday(date) === catalogToday()) return 'Updated today at 8 AM';
   const formatted = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Chicago',
+    timeZone: 'America/New_York',
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
   }).format(date);
-  return `Updated ${formatted} CT`;
+  return `Updated ${formatted} at 8 AM`;
 }
 
 export const GIVEAWAY_SELECT = [
@@ -105,6 +111,7 @@ export const GIVEAWAY_SELECT = [
   'trust_flags',
   'raw_categories',
   'collected_at',
+  'created_at',
   'updated_at',
   'contest_type',
   'entry_method',
@@ -202,6 +209,7 @@ export function mapGiveawayRow(row) {
     trust_flags: row.trust_flags ?? [],
     trust_score: row.trust_score ?? 0,
     collected_at: row.collected_at ?? null,
+    created_at: row.created_at ?? null,
     updated_at: row.updated_at ?? null,
     raw_categories: row.raw_categories ?? [],
     contest_type: row.contest_type ?? null,

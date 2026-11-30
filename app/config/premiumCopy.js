@@ -35,7 +35,15 @@ export const premiumCopy = {
     moreRow: "+{remaining} more Premium Contests",
   },
 
-  homeStrip: "🏆 Premium Contests · {countThisWeek} new this week · up to {topPrize} →",
+  freshness: {
+    updatedToday: "Updated today at 8 AM",
+    updatedDaily: "Updated daily at 8 AM",
+    updatedOn: "Updated {date} at 8 AM",
+    newTodayBadge: "New today",
+    newTodayCount: "{count} new today",
+  },
+
+  homeStrip: "🏆 Premium Contests · {count} new today · up to {topPrize} →",
   adBanner: "Remove ads + unlock Premium Contests · Go Premium",
   pushWeekly: "{countEnding} Premium Contests close this week, including {topTitle}. Chase the loot.",
   pushNewDrop: "New Premium Contest: {title} ({prize}). Free entry method inside.",

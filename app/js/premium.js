@@ -1,4 +1,4 @@
-import { getSupabaseClient, catalogToday, mapGiveawayRow, GIVEAWAY_SELECT, isActiveListing } from './catalog.js';
+import { getSupabaseClient, catalogToday, isNewToday, mapGiveawayRow, GIVEAWAY_SELECT, formatCatalogUpdatedAt, isActiveListing } from './catalog.js';
 import { premiumCopy, fillCopy, formatPrizeUsd, formatFeeUsd, entryMethodBadge } from '../config/premiumCopy.js';
 
 const PREMIUM_SELECT = `${GIVEAWAY_SELECT},contest_type,entry_method,premium_vetted,entry_fee_usd,prize_value_usd,prize_value_basis,has_amoe,state_restrictions,location_required_states,premium_tier`;
@@ -9,6 +9,22 @@ export function formatHeader(summary) {
   const count = summary?.live_count ?? 0;
   const top = formatPrizeUsd(summary?.top_prize_usd) || "big prizes";
   return fillCopy(premiumCopy.locked.header, { count, topPrize: top });
+}
+
+export function formatPremiumUpdatedAt(iso) {
+  return formatCatalogUpdatedAt(iso);
+}
+
+export function formatFreshness(summary, updatedAt) {
+  const updated = formatPremiumUpdatedAt(updatedAt);
+  const n = Number(summary?.new_today_count ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return updated;
+  const countLabel = fillCopy(premiumCopy.freshness.newTodayCount, { count: n });
+  return `${updated} · ${countLabel}`;
+}
+
+export function newTodayBadgeLabel() {
+  return premiumCopy.freshness.newTodayBadge;
 }
 
 export function moreRowLabel(summary, shown) {
@@ -34,6 +50,8 @@ export function mapPremiumRow(row) {
   listing.state_restrictions = row.state_restrictions ?? null;
   listing.location_required_states = required;
   listing.entry_fee_usd = feeUsd ?? null;
+  listing.created_at = row.created_at ?? listing.created_at ?? null;
+  listing.is_new = Boolean(row.is_new) || isNewToday(listing.created_at);
   if (listing.entry_cost) {
     if (feeUsd != null) {
       listing.entry_cost.fee_usd = feeUsd;
@@ -77,6 +95,7 @@ export async function fetchPremiumSummary() {
   return {
     live_count: Number(row?.live_count ?? 0),
     top_prize_usd: row?.top_prize_usd != null ? Number(row.top_prize_usd) : null,
+    new_today_count: Number(row?.new_today_count ?? 0),
   };
 }
 
@@ -93,6 +112,7 @@ export async function fetchPremiumTeasers() {
     contest_type: row.contest_type ?? null,
     has_amoe: Boolean(row.has_amoe),
     entry_fee_usd: row.entry_fee_usd != null ? Number(row.entry_fee_usd) : null,
+    is_new: Boolean(row.is_new),
   }));
 }
 

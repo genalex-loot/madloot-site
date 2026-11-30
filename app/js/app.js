@@ -47,6 +47,8 @@ import {
   formatPrizeUsd,
   formatFeeUsd,
   entryMethodBadge,
+  formatFreshness,
+  newTodayBadgeLabel,
   formatHeader,
   moreRowLabel,
   raffleVisibleToUser,
@@ -76,7 +78,7 @@ const state = {
   authMessage: '',
   pendingAction: null,
   toast: '',
-  premiumSummary: { live_count: 0, top_prize_usd: null },
+  premiumSummary: { live_count: 0, top_prize_usd: null, new_today_count: 0 },
   premiumTeasers: [],
   premiumListings: [],
   premiumError: null,
@@ -278,6 +280,7 @@ function lockedCardHtml(item) {
       <p class="card-meta card-meta-blur"><span>Sponsor hidden until you unlock</span><span>Dates hidden until you unlock</span></p>
       <div class="card-tags">
         <span class="tag tag-gold">${escapeHtml(badge)}</span>
+        ${item.is_new ? `<span class="tag tag-new">${escapeHtml(newTodayBadgeLabel())}</span>` : ''}
         ${item.has_amoe ? '<span class="tag">No purchase necessary</span>' : ''}
       </div>
     </article>
@@ -307,6 +310,7 @@ function premiumCardHtml(listing) {
       </p>
       <div class="card-tags">
         <span class="tag tag-gold">${escapeHtml(badge)}</span>
+        ${listing.is_new ? `<span class="tag tag-new">${escapeHtml(newTodayBadgeLabel())}</span>` : ''}
         ${listing.has_amoe ? '<span class="tag">No purchase necessary</span>' : ''}
         ${entered ? '<span class="tag tag-green">Entered</span>' : ''}
         ${saved ? '<span class="tag">Saved</span>' : ''}
@@ -373,7 +377,7 @@ function renderPremium() {
   } else if (isPremiumUser()) {
     const items = visiblePremiumListings();
     if (!items.length) {
-      body = '<p class="premium-empty">No Premium Contests match these filters right now. Check back after the daily 8 AM CT refresh.</p>';
+      body = '<p class="premium-empty">No Premium Contests match these filters right now. Check back after the daily 8 AM refresh.</p>';
     } else {
       body = `<div class="premium-grid">${items.map(premiumCardHtml).join('')}</div>`;
     }
@@ -395,7 +399,10 @@ function renderPremium() {
         <h2 id="premium-heading">${escapeHtml(premiumCopy.sectionName)}</h2>
         <p class="premium-sub">${escapeHtml(compact ? premiumCopy.sectionTagline : premiumCopy.headline)}</p>
       </div>
-      <p class="premium-header-count">${escapeHtml(header)}</p>
+      <div class="premium-header-meta">
+        <p class="premium-header-count">${escapeHtml(header)}</p>
+        <p class="premium-freshness">${escapeHtml(formatFreshness(state.premiumSummary, state.updatedAt))}</p>
+      </div>
     </div>
     ${body}
     <p class="premium-disclaimer">${escapeHtml(premiumCopy.disclaimer)}</p>
