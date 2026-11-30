@@ -16,6 +16,7 @@ export const premiumCopy = {
     title: "Chase the loot with Premium",
     perks: [
       "🏆 Premium Contests: vetted contests with real, valuable prizes ({count} live now, up to {topPrize})",
+      "Join and get 50 credits + the Founding Looter badge, plus bonus credits every month you stay",
       "No ads",
       "2x streak & entry credits",
       "Up to 4 streak freezes (+1 free each month)",
@@ -63,7 +64,7 @@ export const premiumCopy = {
   npn: "No purchase necessary. A free method of entry is available; see the sponsor's official rules.",
   neverSells: "Mad Loot never sells entries and never takes a cut of any fee, purchase, or ticket.",
   goPremiumWebNote:
-    "Mad Loot Premium is $4.99 per month. Subscribe in the Mad Loot iOS or Android app when it is available, or redeem 100 earned credits for 1 free month. Cancel anytime in your Apple or Google Play subscriptions, no penalties. Premium stays on until the end of your paid month.",
+    "Mad Loot Premium is $4.99 per month. Subscribe in the Mad Loot iOS or Android app when it is available, or redeem 100 earned credits for 1 free month. Join and get 50 credits + the Founding Looter badge, plus bonus credits every month you stay. Cancel anytime in your Apple or Google Play subscriptions, no penalties. Premium stays on until the end of your paid month. Credits have no cash value and are never sold.",
 };
 
 export function fillCopy(template, vars = {}) {
