@@ -45,7 +45,7 @@ export function renderRewards({ user, game, profile, email }) {
   if (!user) {
     return guestPrompt(
       'Sign in to see Rewards',
-      'Create a free account to track credits, streaks, and prizes. The same account works in the Mad Loot app.',
+      'Track credits and streaks.',
     );
   }
   const premium = hasPremium(game);
@@ -114,7 +114,7 @@ export function renderRewards({ user, game, profile, email }) {
       <section class="card">
         <h2>Profile bonus</h2>
         <p>Finish your profile (100%) to earn ${PROFILE_COMPLETE_CREDITS} bonus credits, one time.</p>
-        <p><strong data-testid="profile-completeness">${completeness.percent}% complete</strong> · ${completeness.filled} of ${completeness.total} items</p>
+        <p><strong data-testid="profile-completeness">Profile: ${completeness.filled} of ${completeness.total}</strong></p>
         <div class="progress-bar" aria-hidden="true"><span style="width:${completeness.percent}%"></span></div>
         ${canBonus
           ? `<button type="button" class="btn" data-action="claim-profile-bonus" data-testid="claim-profile-bonus">Claim ${PROFILE_COMPLETE_CREDITS} bonus credits</button>`
@@ -134,7 +134,7 @@ export function renderShop({ user, game, profile }) {
   if (!user) {
     return guestPrompt(
       'Sign in to spend credits',
-      'Create a free account to buy streak freezes, themes and more. Purchases are saved to the same account you use in the app.',
+      'Spend credits on freezes and themes.',
     );
   }
   const premium = hasPremium(game);

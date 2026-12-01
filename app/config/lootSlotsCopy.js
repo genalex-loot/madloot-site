@@ -41,12 +41,13 @@ export const SLOTS_COPY = {
   pullPaid: 'PULL!',
   pullPaidSub: '5 credits',
   needCredits: 'Need 5 credits',
-  comeBack: 'Come back tomorrow',
-  signIn: 'Create a free account to pull the lever. Your streak, credits and prizes are saved to your account.',
+  comeBack: 'See you tomorrow',
+  tapLever: '👆 Tap the lever',
+  signIn: 'Sign in to play',
   secondPlayNote: "Premium 2nd pull: Super Loot and Mega are not in play.",
-  premiumLocked: 'Premium members get a 2nd pull every day.',
+  premiumLocked: '🔒 2nd daily pull with Premium',
   legendTitle: 'Three in a row wins',
-  finePrint: 'Free to play. No purchase necessary. Prizes are app credits and perks with no cash value. Credits are earned in the app and are never sold.',
+  finePrint: 'No purchase necessary. Credits have no cash value.',
   oneJackpotNote: "Longer streaks raise the odds on the small prizes. Premium's 2nd daily pull can't win Super Loot or Mega.",
 };
 

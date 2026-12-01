@@ -109,7 +109,6 @@
         <button type="button" data-view="slots">Slots</button>
       </nav>
       <div class="header-actions">
-        <button type="button" class="btn btn-ghost" id="refresh-btn">Refresh</button>
         <button type="button" class="btn" id="account-btn">Sign in</button>
       </div>
     </div>
@@ -123,23 +122,19 @@
         <h2>You're confirmed!</h2>
         <p class="confirm-lead">Your Mad Loot account is ready.</p>
         <a class="btn btn-lg confirm-open-app" id="confirm-open-app" href="madloot://">Open the Mad Loot app</a>
-        <p class="confirm-keep">Or keep using Mad Loot right here in your browser.</p>
-        <p class="confirm-have">Already have the app? Open it and log in with the same email and password.</p>
+        <p class="confirm-have">Or log in on the app with the same email and password.</p>
         <p class="confirm-stores" id="confirm-stores-note">Coming soon to the App Store and Google Play</p>
       </section>
       <div class="hero-row">
         <div>
-          <p class="eyebrow">Loot the free stuff.</p>
-          <h1>Live US giveaways</h1>
-        </div>
-        <div class="updated">
-          <span id="updated-label">Updated daily at 8 AM</span>
+          <h1 data-testid="app-tagline">Loot the free stuff.</h1>
+          <p class="hero-sub" data-testid="app-description">Contests, sweepstakes, and giveaways.</p>
         </div>
       </div>
 
       <div class="toolbar">
         <label class="visually-hidden" for="search-input">Search giveaways</label>
-        <input class="search" id="search-input" type="search" placeholder="Search prizes, sponsors, or titles" autocomplete="off">
+        <input class="search" id="search-input" type="search" placeholder="Search" autocomplete="off">
         <div class="filters" role="toolbar" aria-label="Filters">
           <button type="button" class="chip is-active" data-chip="all">All</button>
           <button type="button" class="chip" data-chip="free">Free</button>
@@ -194,7 +189,7 @@
     <div class="wrap footer-grid">
       <div>
         <p class="copyright">&copy; 2026 GenAlex Industries LLC (Mad Loot)</p>
-        <p>Mad Loot lists giveaways. It does not run them and does not promise that you will win.</p>
+        <p>We list giveaways. We don't run them or promise wins.</p>
       </div>
       <div>
         <ul class="footer-links">

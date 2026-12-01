@@ -8,30 +8,28 @@
 
 export const premiumCopy = {
   hook: "Chase the loot.",
-  headline: "Pay for Premium, get Premium Contests and a shot at real, valuable prizes.",
+  headline: "Premium Contests: real, valuable prizes.",
   sectionName: "Premium Contests",
   sectionTagline: "Real cash, cars, trucks and trips. Vetted for you.",
 
   paywall: {
-    title: "Chase the loot with Premium",
+    title: "Go Premium",
     perks: [
-      "🏆 Premium Contests: vetted contests with real, valuable prizes ({count} live now, up to {topPrize})",
-      "Join and get 50 credits + the Founding Looter badge, plus bonus credits every month you stay",
-      "No ads",
-      "2x streak & entry credits",
-      "Up to 4 streak freezes (+1 free each month)",
-      "Gold flame & Premium Scout badge",
-      "Redeem 1 free month for 100 credits",
+      "🏆 Premium Contests ({count} live, up to {topPrize})",
+      "🎁 50 credits + the Founding Looter badge",
+      "🚫 No ads",
+      "✨ 2x credits",
+      "❄️ 4 streak freezes + 1 free monthly",
+      "🎰 2nd daily Loot Slots pull",
     ],
-    price: "$4.99/mo, billed via {store}. Cancel anytime.",
-    cancelAnytime:
-      "Cancel anytime in your Apple or Google Play subscriptions, no penalties. Premium stays on until the end of your paid month.",
+    price: "$4.99/mo · Cancel anytime",
+    cancelAnytime: "Cancel anytime. No penalties.",
     cta: "Unlock Premium Contests",
   },
 
   locked: {
     header: "{count} Premium Contests live · up to {topPrize} in prizes",
-    teaser: "The biggest prizes on Mad Loot live in Premium Contests. Chase the loot.",
+    teaser: "The biggest prizes live here.",
     lockedCardButton: "🔒 Unlock with Premium · $4.99/mo",
     moreRow: "+{remaining} more Premium Contests",
   },
@@ -64,7 +62,7 @@ export const premiumCopy = {
   npn: "No purchase necessary. A free method of entry is available; see the sponsor's official rules.",
   neverSells: "Mad Loot never sells entries and never takes a cut of any fee, purchase, or ticket.",
   goPremiumWebNote:
-    "Mad Loot Premium is $4.99 per month. Subscribe in the Mad Loot iOS or Android app when it is available, or redeem 100 earned credits for 1 free month. Join and get 50 credits + the Founding Looter badge, plus bonus credits every month you stay. Cancel anytime in your Apple or Google Play subscriptions, no penalties. Premium stays on until the end of your paid month. Credits have no cash value and are never sold.",
+    "Subscribe in the mobile app (coming soon), or redeem 100 credits for a free month. Auto-renews via the App Store or Google Play; cancel anytime. Credits have no cash value.",
 };
 
 export function fillCopy(template, vars = {}) {

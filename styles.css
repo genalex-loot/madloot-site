@@ -985,3 +985,23 @@ h1, h2, h3 { letter-spacing: 0.01em; }
 .btn:not([class*="btn-"]):hover { box-shadow: 0 0 1.5rem rgba(182, 255, 59, 0.5), inset 0 -3px 0 rgba(62, 138, 0, 0.85); }
 /* Keep a side gutter on phones for Submit, Privacy, Terms and Support. */
 .wrap.prose { width: min(100% - 2.5rem, var(--measure)); }
+
+/* Premium card with the Founding Looter badge (beta notes, Nov 30 2026) */
+.premium-card {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: 0 0 1.5rem rgba(255, 210, 63, 0.18);
+}
+.premium-badge { width: 7rem; height: 7rem; flex: 0 0 auto; filter: drop-shadow(0 0 0.75rem rgba(61, 245, 255, 0.45)); }
+.premium-price { font-family: var(--font-serif); font-size: 1.25rem; margin: 0 0 0.5rem; }
+.premium-price strong { color: var(--green); }
+.premium-card .checklist { margin: 0 0 0.5rem; }
+@media (max-width: 520px) {
+  .premium-card { flex-direction: column; text-align: center; }
+  .premium-card .checklist { text-align: left; }
+}

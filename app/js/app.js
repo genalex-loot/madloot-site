@@ -385,15 +385,18 @@ function paywallCardHtml() {
   ).join('');
   const price = fillCopy(premiumCopy.paywall.price, { store: 'the App Store or Google Play' });
   return `
-    <div class="premium-cta-card" id="premium-cta">
-      <h3>${escapeHtml(premiumCopy.paywall.title)}</h3>
-      <p>${escapeHtml(premiumCopy.locked.teaser)}</p>
+    <div class="premium-cta-card" id="premium-cta" data-testid="go-premium-card">
+      <div class="premium-cta-head">
+        <img class="founding-badge" src="/app/assets/badges/founding-looter.png" width="96" height="96" alt="Founding Looter badge" data-testid="founding-looter-badge">
+        <div>
+          <h3>${escapeHtml(premiumCopy.paywall.title)}</h3>
+          <p><strong>${escapeHtml(price)}</strong></p>
+        </div>
+      </div>
       <ul>${perks}</ul>
-      <p><strong>${escapeHtml(price)}</strong></p>
-      <p>${escapeHtml(premiumCopy.paywall.cancelAnytime)}</p>
-      <p>${escapeHtml(premiumCopy.goPremiumWebNote)}</p>
+      <p class="fine-print">${escapeHtml(premiumCopy.goPremiumWebNote)}</p>
       ${state.user
-        ? `<a class="btn btn-gold" href="/#pricing">See Premium details</a>`
+        ? `<a class="btn btn-gold" href="/#premium">Go Premium</a>`
         : `<button type="button" class="btn btn-gold" data-open-signin="1">${escapeHtml(premiumCopy.paywall.cta)}</button>`}
     </div>
   `;
@@ -435,7 +438,7 @@ function renderPremium() {
   } else if (isPremiumUser()) {
     const items = visiblePremiumListings();
     if (!items.length) {
-      body = '<p class="premium-empty">No Premium Contests match these filters right now. Check back after the daily 8 AM refresh.</p>';
+      body = '<p class="premium-empty">No matches. Try another filter.</p>';
     } else {
       body = `<div class="premium-grid">${items.map(premiumCardHtml).join('')}</div>`;
     }
@@ -446,7 +449,7 @@ function renderPremium() {
     body = `
       ${cards ? `<div class="premium-grid">${cards}</div>` : '<p class="premium-empty">Premium Contests are being prepared. Check back soon.</p>'}
       ${more ? `<p class="premium-more">${escapeHtml(more)}</p>` : ''}
-      ${paywallCardHtml()}
+      ${compact ? '' : paywallCardHtml()}
     `;
   }
 
@@ -455,15 +458,14 @@ function renderPremium() {
       <div>
         <p class="premium-kicker">${escapeHtml(premiumCopy.hook)}</p>
         <h2 id="premium-heading">${escapeHtml(premiumCopy.sectionName)}</h2>
-        <p class="premium-sub">${escapeHtml(compact ? premiumCopy.sectionTagline : premiumCopy.headline)}</p>
+        <p class="premium-sub">${escapeHtml(premiumCopy.sectionTagline)}</p>
       </div>
       <div class="premium-header-meta">
         <p class="premium-header-count">${escapeHtml(header)}</p>
-        <p class="premium-freshness">${escapeHtml(formatFreshness(state.premiumSummary, state.updatedAt))}</p>
       </div>
     </div>
     ${body}
-    <p class="premium-disclaimer">${escapeHtml(premiumCopy.disclaimer)}</p>
+    ${compact ? `<p class="premium-more"><button type="button" class="link-btn" data-view="premium">Go Premium · see all ›</button></p>` : `<p class="premium-disclaimer">${escapeHtml(premiumCopy.disclaimer)}</p>`}
   `;
 }
 
@@ -538,14 +540,14 @@ function renderGrid() {
       } else if (state.view === 'saved' && !state.user) {
         empty.innerHTML = '<h2>Sign in to save giveaways</h2><p>Create a free account to save giveaways and pick up the same list on your phone.</p><button type="button" class="btn" data-open-signup="1">Create a free account</button>';
       } else if (state.view === 'entered') {
-        empty.innerHTML = '<h2>No entered giveaways yet</h2><p>Open a giveaway and tap Mark as Entered after you enter on the official site.</p>';
+        empty.innerHTML = '<h2>No entries yet</h2><p>Enter a giveaway, then tap Mark as Entered.</p>';
       } else if (state.view === 'saved') {
-        empty.innerHTML = '<h2>Nothing saved yet</h2><p>Save a giveaway to keep it here, in sync with your Mad Loot account.</p>';
+        empty.innerHTML = '<h2>Nothing saved yet</h2><p>Tap Save on any giveaway.</p>';
       } else if (state.view === 'premium') {
         empty.hidden = true;
         empty.innerHTML = '';
       } else if (state.error && !state.listings.length) {
-        empty.innerHTML = '<h2>The live list could not be loaded</h2><p>Check your connection, then use Refresh. Mad Loot does not show placeholder giveaways.</p>';
+        empty.innerHTML = '<h2>Couldn’t load giveaways</h2><p>Check your connection and reload.</p>';
       } else {
         empty.innerHTML = '<h2>No matching giveaways</h2><p>Try another search word, or clear a filter.</p>';
       }
@@ -618,7 +620,7 @@ function renderDetail() {
         <button type="button" class="btn btn-ghost" data-action="save">${saved ? 'Saved · Remove' : 'Save'}</button>
         <button type="button" class="btn btn-ghost" data-action="remind" aria-pressed="${reminded ? 'true' : 'false'}">${reminded ? 'Reminder on' : 'Remind me'}</button>
       </div>
-      <p class="fine-print">${escapeHtml(listing.premium_vetted ? premiumCopy.disclaimer : 'Mad Loot lists giveaways. It does not run them and does not promise that you will win. Always read the official rules.')}</p>
+      <p class="fine-print">${escapeHtml(listing.premium_vetted ? premiumCopy.disclaimer : 'We list giveaways; we don’t run them. Read the official rules.')}</p>
     </div>
   `;
   drawer.hidden = false;
@@ -727,7 +729,7 @@ function renderAuth() {
     `;
   } else if (state.authMode === 'signup') {
     body = `
-      ${prompt ? `<p>${escapeHtml(prompt)}</p>` : '<p>Use the same email on your computer and in the Mad Loot app so your entries stay in sync.</p>'}
+      ${prompt ? `<p>${escapeHtml(prompt)}</p>` : '<p>Same account on web and app.</p>'}
       <form id="auth-form" class="auth-form">
         <label for="auth-name">Name <span class="muted">(optional)</span></label>
         <input id="auth-name" name="fullName" type="text" autocomplete="name">
@@ -1043,10 +1045,10 @@ async function onSlotsPull() {
       toast(result.prize ? 'You looted a prize!' : (result.message || 'Pull complete'));
     } else {
       toast(result?.error === 'not_enough_credits'
-        ? 'You need 5 credits for this pull.'
+        ? 'Need 5 credits.'
         : result?.error === 'already_played'
-          ? 'You already pulled today. Come back tomorrow!'
-          : (result?.message || 'That pull did not go through.'));
+          ? 'Come back tomorrow!'
+          : (result?.message || 'Pull failed. Try again.'));
     }
   } catch (err) {
     state.slotsSpinning = false;

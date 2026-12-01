@@ -26,7 +26,7 @@ export function renderProfile({ user, game, profile, email }) {
   if (!user) {
     return guestPrompt(
       'Sign in to edit your profile',
-      'Create a free account to save your name, location, alerts and interests. The same account works in the Mad Loot app.',
+      'Save your profile and alerts.',
     );
   }
   const p = profile || {};
@@ -42,7 +42,7 @@ export function renderProfile({ user, game, profile, email }) {
         <p class="eyebrow">Your account</p>
         <h1>Profile &amp; alerts</h1>
         <p>${escapeHtml(user.email || email || '')}</p>
-        <p><strong>${completeness.percent}% complete</strong> · 🔥 ${game.streak || 0}-day streak · ${game.credits || 0} credits</p>
+        <p><strong>Profile: ${completeness.filled} of ${completeness.total}</strong> · 🔥 ${game.streak || 0}-day streak · ${game.credits || 0} credits</p>
       </header>
       ${premium ? '<p class="pill-ok">Premium is on</p>' : subscribeInAppCard()}
 

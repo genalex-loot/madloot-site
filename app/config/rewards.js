@@ -35,7 +35,7 @@ export const STORE_ITEMS = [
     kind: 'streak_freeze',
     name: 'Streak freeze',
     emoji: '❄️',
-    description: `Covers one missed day. You can hold ${MAX_STREAK_FREEZES} on the free plan, or ${MAX_STREAK_FREEZES_PREMIUM} with Premium.`,
+    description: `Covers one missed day.`,
     cost: STREAK_FREEZE_COST,
   },
   { id: 'badge_lucky', kind: 'cosmetic_badge', name: 'Lucky Charm badge', emoji: '🍀', description: 'A cosmetic badge for your Rewards profile. No gameplay effect.', cost: 50 },
@@ -55,7 +55,7 @@ export const STORE_ITEMS = [
     kind: 'theme',
     name: 'Ultraviolet theme',
     emoji: '🔮',
-    description: 'Violet arcade night with cyan buttons and hot-pink highlights. Re-skins the whole app. Cosmetic only.',
+    description: 'Violet arcade theme. Cosmetic only.',
     cost: 80,
     theme: { background: '#13093F', primary: '#3DF5FF', accent: '#FF5FD7' },
   },
@@ -64,7 +64,7 @@ export const STORE_ITEMS = [
     kind: 'theme',
     name: 'Gold Rush Neon theme',
     emoji: '✨',
-    description: 'Midnight navy with molten-gold buttons and a lime pop. Re-skins the whole app. Cosmetic only.',
+    description: 'Navy and gold theme. Cosmetic only.',
     cost: 150,
     theme: { background: '#0B0E2E', primary: '#FFD23F', accent: '#B6FF3B' },
   },
@@ -79,13 +79,9 @@ export const STORE_ITEMS = [
 ];
 
 export const CREDITS_HOW_IT_WORKS = [
-  'Rewards are free for everyone — no purchase necessary. The base payouts never require Premium.',
-  `Finishing your profile (100% complete) grants ${PROFILE_COMPLETE_CREDITS} bonus credits, one time.`,
-  'Credits have no cash value and cannot be withdrawn or sold.',
-  `Every ${ENTRIES_PER_CREDIT_PACK} logged entries earns ${CREDITS_PER_ENTRY_PACK} credit (Premium: ${CREDITS_PER_ENTRY_PACK * PREMIUM_CREDIT_MULTIPLIER}).`,
-  `Streak rewards also pay credits when you claim them. Premium multiplies those payouts by ${PREMIUM_CREDIT_MULTIPLIER}x.`,
-  `Spend ${CREDITS_FOR_PREMIUM_MONTH} credits for one free month of Premium.`,
-  'The $4.99/month subscription is billed in the iPhone or Android app, not on this website.',
+  'Free for everyone. No purchase necessary.',
+  `Every ${ENTRIES_PER_CREDIT_PACK} entries = ${CREDITS_PER_ENTRY_PACK} credit. Streaks pay more.`,
+  'Credits have no cash value and can’t be sold or withdrawn.',
   'Unused credits expire after 12 months of inactivity.',
 ].join(' ');
 
