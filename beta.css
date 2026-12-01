@@ -1,0 +1,6 @@
+body{margin:0;background:#0b0b12;color:#fff;font-family:-apple-system,system-ui,sans-serif;text-align:center}
+main{max-width:420px;margin:0 auto;padding:48px 24px}
+h1{font-size:28px;margin:16px 0 24px}
+p{font-size:18px;line-height:1.4}
+.btn{display:block;margin:28px 0 12px;padding:18px;border-radius:14px;background:#00e676;color:#000;font-weight:800;font-size:20px;text-decoration:none}
+.small{font-size:15px;opacity:.75}
