@@ -1309,7 +1309,10 @@ async function boot() {
 
   const recovery = isRecoveryRedirect();
   const confirmed = isSignupConfirmationRedirect();
-  if (confirmed) rememberSignupConfirmation();
+  if (confirmed) {
+    rememberSignupConfirmation();
+    renderConfirmCard();
+  }
 
   const user = await getSessionUser();
   state.user = user;

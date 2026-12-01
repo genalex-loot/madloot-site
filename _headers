@@ -12,3 +12,14 @@
 
 /og.png
   Cache-Control: public, max-age=604800
+
+# JS and CSS are unhashed ES modules. A long cache can mix an old
+# config.js with a new app.js after a deploy and crash the web app.
+/app/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/app/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/auth-callback.js
+  Cache-Control: public, max-age=0, must-revalidate
