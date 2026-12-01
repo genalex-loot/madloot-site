@@ -1005,3 +1005,241 @@ h1, h2, h3 { letter-spacing: 0.01em; }
   .premium-card { flex-direction: column; text-align: center; }
   .premium-card .checklist { text-align: left; }
 }
+
+/* Site declutter — Dec 1, 2026. Visual, short-copy homepage. No inline styles. */
+.hero {
+  text-align: center;
+  padding: 1.75rem 0 2rem;
+}
+.hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+}
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.hero-logo {
+  width: 8.25rem;
+  height: 8.25rem;
+  margin: 0 auto 0.85rem;
+}
+.hero h1 {
+  margin: 0 0 0.65rem;
+}
+.lead {
+  margin: 0 auto 1.15rem;
+}
+.hero-actions .btn-ghost,
+.hero-actions .btn + .btn-ghost {
+  min-width: 0;
+  width: min(100%, 18rem);
+}
+
+.feature-icon {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1;
+  margin-bottom: 0.45rem;
+  filter: drop-shadow(0 0 0.45rem rgba(61, 245, 255, 0.35));
+}
+.feature {
+  text-align: center;
+  box-shadow: 0 0 1.1rem rgba(61, 245, 255, 0.08);
+}
+
+/* Phone frames */
+.phone {
+  --phone-r: 1.85rem;
+  position: relative;
+  width: min(17.25rem, 78vw);
+  margin: 0 auto;
+  padding: 0.55rem;
+  background: #070d28;
+  border: 2px solid rgba(61, 245, 255, 0.5);
+  border-radius: calc(var(--phone-r) + 0.2rem);
+  box-shadow:
+    0 0 0 1px rgba(255, 210, 63, 0.12),
+    0 0 2.2rem rgba(61, 245, 255, 0.2),
+    0 1.35rem 2.5rem rgba(2, 6, 40, 0.55);
+}
+.phone picture,
+.phone img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--phone-r);
+  display: block;
+}
+.phone-pair {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+.phone-secondary {
+  width: min(15.25rem, 70vw);
+}
+
+/* App tour */
+.tour {
+  border-top: 1px solid var(--line);
+}
+.tour-item {
+  display: grid;
+  gap: 1.35rem;
+  align-items: center;
+  padding: 2.35rem 0;
+}
+.tour-item + .tour-item {
+  border-top: 1px solid var(--line);
+}
+.tour-copy {
+  text-align: center;
+}
+.tour-copy h2,
+.section-premium h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.4rem);
+  line-height: 1.2;
+}
+.tour-copy p {
+  margin: 0 auto;
+  max-width: 24rem;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.section-premium {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 210, 63, 0.12), transparent 60%),
+    transparent;
+}
+.premium-layout {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+.premium-layout .tour-copy {
+  text-align: center;
+}
+.premium-layout .premium-card {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+/* Safety as compact graphic cards */
+.safety-cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: safety;
+}
+.safety-cards li {
+  counter-increment: safety;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  padding: 1rem 1rem 1rem 0.9rem;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 0 1.1rem rgba(61, 245, 255, 0.06);
+}
+.safety-cards li p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  line-height: 1.4;
+}
+.safety-cards li::before {
+  content: counter(safety);
+  width: 2.2rem;
+  height: 2.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 210, 63, 0.12);
+  border: 1px solid rgba(255, 210, 63, 0.55);
+  color: var(--gold);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.safety-cards strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+@media (min-width: 640px) {
+  .phone { width: min(18.5rem, 60vw); }
+  .phone-pair {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 1.25rem;
+  }
+  .phone-secondary { width: min(17rem, 48vw); }
+  .safety-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .safety-cards li {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    min-height: 8.5rem;
+    padding: 1.15rem 1rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    text-align: left;
+    padding: 3rem 0 3.25rem;
+  }
+  .hero-inner {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 3.5rem;
+  }
+  .hero-copy { align-items: flex-start; }
+  .hero-logo { margin-left: 0; margin-right: 0; width: 9.5rem; height: 9.5rem; }
+  .lead { margin-left: 0; }
+  .hero-actions { align-items: flex-start; }
+  .hero-phone { width: 19rem; }
+
+  .tour-item {
+    grid-template-columns: 1fr 1fr;
+    gap: 3.25rem;
+    padding: 3.5rem 0;
+  }
+  .tour-copy { text-align: left; }
+  .tour-copy p { margin-left: 0; }
+  .tour-item:nth-child(even) .tour-copy { order: 2; }
+  .tour-item:nth-child(even) .phone,
+  .tour-item:nth-child(even) .phone-pair { order: 1; }
+
+  .premium-layout {
+    grid-template-columns: 1fr auto;
+    gap: 3.25rem;
+  }
+  .premium-layout .tour-copy { text-align: left; }
+  .premium-layout .phone { width: 19rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone,
+  .feature,
+  .premium-card {
+    box-shadow: none;
+  }
+}
