@@ -54,6 +54,7 @@ import {
   syncGameAccount,
   claimStreakReward,
   claimProfileBonus,
+  redeemBonusCode,
   buyStoreItem,
   recordAmoeEntry,
   lootCheckIn,
@@ -63,8 +64,8 @@ import {
   mapProfileRow,
 } from './sync.js';
 import { applyTheme, migrateThemeId } from './theme.js';
-import { renderRewards, renderShop } from './rewardsView.js';
-import { renderSlots, burstConfetti, settleReels } from './slotsView.js';
+import { renderRewards, renderShop, renderFollowUs } from './rewardsView.js';
+import { renderSlots, burstConfetti, settleReels, shareSlotsWin } from './slotsView.js';
 import { newRequestId } from '../config/lootSlotsCopy.js';
 import { renderProfile, readProfileForm } from './profileView.js';
 import {
@@ -119,7 +120,7 @@ const state = {
 
 const el = (id) => document.getElementById(id);
 
-const FEATURE_VIEWS = new Set(['rewards', 'shop', 'slots', 'profile']);
+const FEATURE_VIEWS = new Set(['rewards', 'shop', 'slots', 'profile', 'follow']);
 
 function remindersFor() {
   return state.reminders || {};
@@ -250,7 +251,9 @@ function renderAuthButton() {
 
 function renderNav() {
   document.querySelectorAll('[data-view]').forEach((btn) => {
-    const on = btn.getAttribute('data-view') === state.view;
+    const view = btn.getAttribute('data-view');
+    const inNav = btn.closest('.mobile-views, .toolbar, nav, .account-row');
+    const on = view === state.view || (inNav && state.view === 'follow' && view === 'rewards');
     btn.classList.toggle('is-active', on);
     btn.setAttribute('aria-current', on ? 'page' : 'false');
   });
@@ -954,6 +957,7 @@ function renderFeaturePage() {
   else if (state.view === 'shop') panel.innerHTML = renderShop(ctx);
   else if (state.view === 'slots') panel.innerHTML = renderSlots(ctx);
   else if (state.view === 'profile') panel.innerHTML = renderProfile(ctx);
+  else if (state.view === 'follow') panel.innerHTML = renderFollowUs(ctx);
   panel.querySelectorAll('.progress-bar').forEach((node) => {
     const label = node.previousElementSibling?.textContent || '';
     const m = label.match(/(\d+)\s*%/);
@@ -963,6 +967,15 @@ function renderFeaturePage() {
   });
   if (state.view === 'slots') {
     requestAnimationFrame(() => requestAnimationFrame(() => settleReels(panel)));
+  }
+  const codeInput = panel.querySelector('#loot-drop-code');
+  if (codeInput) {
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void onRedeemLootDrop();
+      }
+    });
   }
 }
 
@@ -974,6 +987,33 @@ async function onClaimTier(tierId) {
     renderGrid();
   } catch (err) {
     toast(err.message || 'Could not claim this reward.');
+  }
+}
+
+
+
+async function onShareSlotsWin() {
+  if (!state.slotsLast) return;
+  const result = await shareSlotsWin(state.slotsLast);
+  if (!result.ok) toast(result.message || 'Could not share.');
+  else if (result.copied) toast('Link copied.');
+}
+
+async function onRedeemLootDrop() {
+  const input = document.getElementById('loot-drop-code');
+  const code = (input?.value || '').trim();
+  if (!code) {
+    toast('Enter a code.');
+    return;
+  }
+  try {
+    const { result, state: next } = await redeemBonusCode(code);
+    applyGame(next);
+    toast(result.message || (result.ok ? 'Code redeemed' : 'Could not redeem that code'));
+    if (result.ok && input) input.value = '';
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not redeem that code.');
   }
 }
 
@@ -1247,6 +1287,8 @@ function bind() {
       }
       if (act === 'claim-tier') { void onClaimTier(action.getAttribute('data-tier')); return; }
       if (act === 'claim-profile-bonus') { void onClaimProfileBonus(); return; }
+      if (act === 'redeem-loot-drop') { void onRedeemLootDrop(); return; }
+      if (act === 'share-slots-win') { void onShareSlotsWin(); return; }
       if (act === 'buy-item') { void onBuyItem(action.getAttribute('data-item')); return; }
       if (act === 'equip-theme') { void onEquipTheme(action.getAttribute('data-item')); return; }
       if (act === 'record-amoe') { void onRecordAmoe(); return; }

@@ -2,6 +2,8 @@ import {
   STORE_ITEMS,
   CREDITS_HOW_IT_WORKS,
   PROFILE_COMPLETE_CREDITS,
+  LOOT_DROP_CREDITS,
+  SOCIAL_LINKS,
   maxStreakFreezes,
   DRAWING_ENTRY_COST,
   DRAWING_MAX_CREDIT_ENTRIES,
@@ -43,10 +45,12 @@ export function subscribeInAppCard() {
 
 export function renderRewards({ user, game, profile, email }) {
   if (!user) {
-    return guestPrompt(
-      'Sign in to see Rewards',
-      'Track credits and streaks.',
-    );
+    return `
+      ${guestPrompt('Sign in to see Rewards', 'Track credits and streaks.')}
+      <button type="button" class="card follow-entry" data-view="follow" data-testid="open-follow-us">
+        <strong>Follow us</strong>
+        <p>Loot Drop codes on our socials.</p>
+      </button>`;
   }
   const premium = hasPremium(game);
   const freezeCap = maxStreakFreezes(premium);
@@ -63,6 +67,10 @@ export function renderRewards({ user, game, profile, email }) {
         <h1>Rewards</h1>
         <p>Credits, streaks and prizes live on your Mad Loot account, the same one you use in the app.</p>
       </header>
+      <button type="button" class="card follow-entry" data-view="follow" data-testid="open-follow-us">
+        <strong>Follow us</strong>
+        <p>Loot Drop codes on our socials.</p>
+      </button>
       <div class="stat-grid">
         <div class="stat-card">
           <p class="stat-label">Credits</p>
@@ -193,6 +201,41 @@ export function renderShop({ user, game, profile }) {
         <p>${amoe ? 'A free AMOE entry is already recorded this month.' : 'You can record one free AMOE entry this month without spending credits.'}</p>
         ${amoe ? '' : '<button type="button" class="btn btn-ghost" data-action="record-amoe">Record a free AMOE entry</button>'}
         <p class="fine-print">Official rules are a placeholder pending legal review. This drawing is not live.</p>
+      </section>
+    </section>`;
+}
+
+
+export function renderFollowUs({ user } = {}) {
+  const links = SOCIAL_LINKS.map((s) => `
+    <div class="follow-row">
+      <span class="follow-mark" aria-hidden="true">${escapeHtml(s.mark)}</span>
+      <div class="follow-meta">
+        <strong>${escapeHtml(s.name)}</strong>
+        <span>${escapeHtml(s.handle)}</span>
+      </div>
+      <a class="btn" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" data-testid="follow-${escapeHtml(s.id)}">Follow</a>
+    </div>`).join('');
+  const redeem = user ? `
+    <div class="loot-drop-form">
+      <label class="visually-hidden" for="loot-drop-code">Enter code</label>
+      <input id="loot-drop-code" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter code" data-testid="loot-drop-code">
+      <button type="button" class="btn" data-action="redeem-loot-drop" data-testid="redeem-loot-drop">Redeem</button>
+    </div>` : `
+    <p><button type="button" class="btn" data-open-signup="1">Sign in to redeem</button></p>`;
+  return `
+    <section class="feature-page" data-testid="follow-us-screen">
+      <header class="feature-hero">
+        <p class="eyebrow"><button type="button" class="link-btn" data-view="rewards">← Rewards</button></p>
+        <h1>Follow us</h1>
+        <p>Get this week's Loot Drop code on our socials.</p>
+      </header>
+      <section class="card follow-card">${links}</section>
+      <section class="card loot-drop-card">
+        <h2>This week's Loot Drop</h2>
+        <p class="drop-credits">${LOOT_DROP_CREDITS} credits</p>
+        ${redeem}
+        <p class="fine-print">Credits aren't cash. Following is optional.</p>
       </section>
     </section>`;
 }

@@ -427,6 +427,10 @@ export async function claimProfileBonus() {
   return callGameRpc('claim_profile_bonus');
 }
 
+export async function redeemBonusCode(code) {
+  return callGameRpc('redeem_bonus_code', { p_code: code });
+}
+
 export async function buyStoreItem(itemId) {
   return callGameRpc('buy_store_item', { p_item_id: itemId });
 }

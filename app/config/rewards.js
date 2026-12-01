@@ -4,6 +4,16 @@ export const PREMIUM_PRICE_USD = 4.99;
 export const PREMIUM_PERIOD_DAYS = 30;
 export const CREDITS_FOR_PREMIUM_MONTH = 100;
 export const PROFILE_COMPLETE_CREDITS = 5;
+export const LOOT_DROP_CREDITS = 3;
+
+/** Confirmed Mad Loot socials. No reward for following. Threads and YouTube are not listed until confirmed. */
+export const SOCIAL_LINKS = [
+  { id: 'instagram', name: 'Instagram', handle: '@madlootapp', mark: 'I', url: 'https://www.instagram.com/madlootapp/' },
+  { id: 'tiktok', name: 'TikTok', handle: '@madlootapp', mark: 'T', url: 'https://www.tiktok.com/@madlootapp' },
+  { id: 'facebook', name: 'Facebook', handle: 'madlootapp', mark: 'f', url: 'https://www.facebook.com/madlootapp' },
+  { id: 'x', name: 'X', handle: '@madlootapp', mark: 'X', url: 'https://x.com/madlootapp' },
+];
+
 export const CREDITS_PER_SKILL_FEE_DOLLAR = 20;
 export const SKILL_FEE_PRESETS_USD = [1, 5, 10];
 export const STREAK_FREEZE_COST = 25;

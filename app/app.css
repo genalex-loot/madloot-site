@@ -1255,3 +1255,61 @@ h1, h2, h3 { letter-spacing: 0.01em; }
   .slot-lever { width: 3.6rem; }
   .lever-knob { width: 3rem; height: 3rem; margin-left: -1.5rem; }
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.follow-entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: var(--card, #0d247c);
+  border: 1px solid var(--border, #2d5bff);
+}
+.follow-entry strong { display: block; font-size: 1.05rem; }
+.follow-entry p { margin: 0.25rem 0 0; color: var(--text-muted, #a9bcff); }
+.follow-card .follow-row,
+.follow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0;
+}
+.follow-row + .follow-row { border-top: 1px solid color-mix(in srgb, var(--border, #2d5bff) 50%, transparent); }
+.follow-mark {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  background: var(--accent, #3df5ff);
+  color: #040b33;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+.follow-meta { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; }
+.follow-meta span { color: var(--text-muted, #a9bcff); font-size: 0.9rem; }
+.loot-drop-card .drop-credits { color: var(--green, #b6ff3b); font-weight: 800; margin: 0.2rem 0 0.8rem; }
+.loot-drop-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.loot-drop-form input {
+  background: #040b33;
+  border: 1px solid var(--border, #2d5bff);
+  border-radius: 12px;
+  color: #fff;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.win-card .btn { margin-top: 0.7rem; }

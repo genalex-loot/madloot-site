@@ -117,6 +117,7 @@ function renderLastResult(last) {
       <div>
         <h2>${escapeHtml(prize.headline)}</h2>
         <p>${escapeHtml(blurb)}</p>
+        <button type="button" class="btn" data-action="share-slots-win" data-testid="slots-share-win">Share</button>
       </div>
     </section>`;
 }
@@ -162,4 +163,61 @@ export function settleReels(root) {
     strip.style.transition = `transform ${1.05 + i * 0.22}s cubic-bezier(0.15, 0.85, 0.25, 1)`;
     strip.style.transform = `translateY(${-stop * REEL_CELL_PX}px)`;
   });
+}
+
+export async function shareSlotsWin(last) {
+  const prize = prizeCopy(last?.prize);
+  const text = `I just pulled ${prize.label} on Mad Loot! Contests, sweepstakes, and giveaways: https://getmadloot.com`;
+  try {
+    const file = await winCardFile(prize);
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: 'Mad Loot', text, files: [file] });
+      return { ok: true };
+    }
+    if (navigator.share) {
+      await navigator.share({ title: 'Mad Loot', text, url: 'https://getmadloot.com' });
+      return { ok: true };
+    }
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(`${text} https://getmadloot.com`);
+      return { ok: true, copied: true };
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return { ok: true };
+    return { ok: false, message: err?.message || 'Could not share.' };
+  }
+  return { ok: false, message: `${text} https://getmadloot.com` };
+}
+
+async function winCardFile(prize) {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const bg = ctx.createLinearGradient(0, 0, 0, 1080);
+    bg.addColorStop(0, '#1546D6');
+    bg.addColorStop(1, '#061247');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1080);
+    ctx.fillStyle = '#B6FF3B';
+    ctx.font = '700 48px Russo One, Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MAD LOOT', 540, 220);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 72px Russo One, Impact, sans-serif';
+    ctx.fillText(prize.headline || 'Nice!', 540, 520);
+    ctx.fillStyle = '#B6FF3B';
+    ctx.font = '600 42px sans-serif';
+    ctx.fillText(prize.label || '', 540, 620);
+    ctx.fillStyle = '#A9BCFF';
+    ctx.font = '600 32px sans-serif';
+    ctx.fillText('getmadloot.com', 540, 900);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return null;
+    return new File([blob], 'madloot-win.png', { type: 'image/png' });
+  } catch {
+    return null;
+  }
 }
