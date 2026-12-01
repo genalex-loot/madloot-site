@@ -106,7 +106,7 @@
         <button type="button" data-view="saved">Saved</button>
         <button type="button" data-view="rewards">Rewards</button>
         <button type="button" data-view="shop">Shop</button>
-        <button type="button" data-view="slots">Slots</button>
+        <button type="button" data-view="slots">Slots<span class="slots-tab-badge" hidden aria-hidden="true"></span></button>
       </nav>
       <div class="header-actions">
         <button type="button" class="btn" id="account-btn">Sign in</button>
@@ -174,7 +174,7 @@
         <button type="button" class="chip" data-view="saved">Saved</button>
         <button type="button" class="chip" data-view="rewards">Rewards</button>
         <button type="button" class="chip" data-view="shop">Shop</button>
-        <button type="button" class="chip" data-view="slots">Slots</button>
+        <button type="button" class="chip" data-view="slots">Slots<span class="slots-tab-badge" hidden aria-hidden="true"></span></button>
       </nav>
 
       <p class="banner" id="error-banner" hidden></p>
@@ -199,6 +199,19 @@
   <div class="backdrop" id="auth-backdrop" hidden></div>
   <div class="modal" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-title"></div>
 
+
+
+  <div class="backdrop" id="free-spin-backdrop" hidden></div>
+  <div class="free-spin-prompt" id="free-spin-prompt" hidden role="dialog" aria-modal="true" aria-labelledby="free-spin-title" data-testid="free-spin-prompt">
+    <button type="button" class="free-spin-dismiss" id="free-spin-dismiss" aria-label="Dismiss" data-testid="free-spin-dismiss">×</button>
+    <div class="free-spin-reels" aria-hidden="true">
+      <span class="free-spin-cell"><img src="/app/assets/loot/coin.png" width="50" height="50" alt=""></span>
+      <span class="free-spin-cell"><img src="/app/assets/loot/gem.png" width="50" height="50" alt=""></span>
+      <span class="free-spin-cell"><img src="/app/assets/loot/fifty.png" width="50" height="50" alt=""></span>
+    </div>
+    <h2 id="free-spin-title">Free spin ready</h2>
+    <button type="button" class="btn free-spin-now" id="free-spin-now" data-testid="free-spin-now">Spin now</button>
+  </div>
 
   <div class="toast" id="toast" hidden role="status"></div>
 

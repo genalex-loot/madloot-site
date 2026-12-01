@@ -77,6 +77,7 @@ import {
 import { applyTheme, migrateThemeId } from './theme.js';
 import { renderRewards, renderShop, renderFollowUs } from './rewardsView.js';
 import { renderSlots, burstConfetti, settleReels, shareSlotsWin } from './slotsView.js';
+import { maybeShowFreeSpinPrompt, updateSlotsTabBadges } from './freeSpinPrompt.js';
 import { newRequestId } from '../config/lootSlotsCopy.js';
 import { renderProfile, readProfileForm } from './profileView.js';
 import {
@@ -287,6 +288,7 @@ function renderNav() {
     btn.classList.toggle('is-active', on);
     btn.setAttribute('aria-current', on ? 'page' : 'false');
   });
+  updateSlotsTabBadges(state.slotsStatus);
   document.querySelectorAll('[data-chip]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.getAttribute('data-chip') === state.chip);
   });
@@ -968,6 +970,17 @@ async function loadUserData() {
     state.dailyReminders = dailyReminders || {};
     state.profile = mapProfileRow(profileRow, state.user.email);
     state.slotsStatus = await lootCheckIn();
+    updateSlotsTabBadges(state.slotsStatus);
+    maybeShowFreeSpinPrompt({
+      user: state.user,
+      status: state.slotsStatus,
+      view: state.view,
+      onSpinNow: () => {
+        state.view = 'slots';
+        renderNav();
+        renderGrid();
+      },
+    });
   } catch (err) {
     console.warn('Mad Loot: could not sync account data', err);
   }
