@@ -552,3 +552,84 @@ export async function removeReminder(giveawayId) {
     .eq('giveaway_id', giveawayId);
   if (error) throw new Error(error.message || 'Could not remove this reminder.');
 }
+
+
+export const DEFAULT_REMINDER_PREFS = { daily_entry_nudge: false, birthday_week: false };
+
+export async function pullReminderPrefs() {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) return { ...DEFAULT_REMINDER_PREFS };
+  const { data, error } = await client
+    .from('reminder_prefs')
+    .select('daily_entry_nudge, birthday_week')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) {
+    console.warn('Mad Loot: could not load reminder prefs', error.message);
+    return { ...DEFAULT_REMINDER_PREFS };
+  }
+  if (!data) return { ...DEFAULT_REMINDER_PREFS };
+  return {
+    daily_entry_nudge: Boolean(data.daily_entry_nudge),
+    birthday_week: Boolean(data.birthday_week),
+  };
+}
+
+export async function saveReminderPrefs(patch) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to set this reminder.');
+  const current = await pullReminderPrefs();
+  const next = { ...current, ...patch };
+  const { error } = await client.from('reminder_prefs').upsert({
+    user_id: userId,
+    daily_entry_nudge: next.daily_entry_nudge,
+    birthday_week: next.birthday_week,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' });
+  if (error) throw new Error(error.message || 'Could not save this reminder.');
+  return next;
+}
+
+export async function pullDailyEntryReminders() {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) return {};
+  const { data, error } = await client
+    .from('daily_entry_reminders')
+    .select('giveaway_id, reminded_at')
+    .eq('user_id', userId);
+  if (error) {
+    console.warn('Mad Loot: could not load daily-entry reminders', error.message);
+    return {};
+  }
+  const out = {};
+  for (const row of data ?? []) if (row.giveaway_id) out[row.giveaway_id] = row.reminded_at;
+  return out;
+}
+
+export async function addDailyEntryReminder(giveawayId) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to set a reminder.');
+  const remindedAt = new Date().toISOString();
+  const { error } = await client.from('daily_entry_reminders').upsert(
+    { user_id: userId, giveaway_id: giveawayId, reminded_at: remindedAt },
+    { onConflict: 'user_id,giveaway_id' },
+  );
+  if (error) throw new Error(error.message || 'Could not set a reminder.');
+  return remindedAt;
+}
+
+export async function removeDailyEntryReminder(giveawayId) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to update reminders.');
+  const { error } = await client
+    .from('daily_entry_reminders')
+    .delete()
+    .eq('user_id', userId)
+    .eq('giveaway_id', giveawayId);
+  if (error) throw new Error(error.message || 'Could not remove this reminder.');
+}

@@ -289,13 +289,33 @@ export function categoryLabel(category) {
       return 'Samples';
     case 'local':
       return 'Local';
+    case 'daily_entry':
+      return 'Daily entry';
+    case 'birthday':
+      return 'Birthday';
+    case 'product_testing':
+      return 'Product tests';
     default:
       return String(category || '').replace(/_/g, ' ');
   }
 }
 
+export function chipLabel(chip) {
+  switch (chip) {
+    case 'all': return 'All';
+    case 'giveaway': return 'Giveaways';
+    case 'contest': return 'Contests';
+    case 'freebie': return 'Freebies';
+    case 'daily_entry': return 'Daily entry';
+    case 'birthday': return 'Birthday';
+    case 'product_testing': return 'Product tests';
+    default: return categoryLabel(chip);
+  }
+}
+
 export function categoryEmoji(category) {
   const map = {
+    all: '✨',
     sweepstakes: '💰',
     contest: '🎨',
     giveaway: '🎁',
@@ -303,8 +323,52 @@ export function categoryEmoji(category) {
     sample: '🧴',
     instant_win: '⚡',
     local: '📍',
+    daily_entry: '🔁',
+    birthday: '🎂',
+    product_testing: '🧪',
   };
   return map[category] || '🎯';
+}
+
+export function chipEmoji(chip) {
+  return categoryEmoji(chip);
+}
+
+export const PRIMARY_CHIPS = ['all', 'sweepstakes', 'giveaway', 'contest', 'instant_win', 'local', 'freebie', 'sample'];
+export const MORE_CHIPS = ['daily_entry', 'birthday', 'product_testing'];
+
+export function isDirectoryChip(chip) {
+  return chip === 'birthday' || chip === 'product_testing';
+}
+
+export function isDailyEntry(item) {
+  const f = String(item.entry_frequency || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+  return f === 'daily' || f === 'daily entry';
+}
+
+let directoryCache = null;
+const DIRECTORY_TTL_MS = 60_000;
+
+export async function fetchDirectory(kind, force = false) {
+  if (!force && directoryCache && Date.now() - directoryCache.at < DIRECTORY_TTL_MS) {
+    const items = directoryCache.items;
+    return kind ? items.filter((item) => item.kind === kind) : items;
+  }
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
+    .from('directory_listings')
+    .select('id, kind, brand, title, reward, official_url, signup_requirement, sort_order')
+    .eq('visible', true)
+    .order('sort_order', { ascending: true })
+    .order('brand', { ascending: true });
+  if (error) {
+    console.warn('Mad Loot: could not load directory', error.message);
+    const items = directoryCache?.items ?? [];
+    return kind ? items.filter((item) => item.kind === kind) : items;
+  }
+  const items = (data ?? []).filter((row) => row && row.id && row.official_url && row.brand);
+  directoryCache = { at: Date.now(), items };
+  return kind ? items.filter((item) => item.kind === kind) : items;
 }
 
 export function formatCountdown(listing) {
@@ -450,9 +514,16 @@ export function openListings(listings) {
   return listings.filter((item) => isActiveListing(item));
 }
 
-export function filterAndSortListings(listings, { query = '', chip = 'all', sort = 'ending' } = {}) {
+export function filterAndSortListings(listings, { query = '', chip = 'all', cat = 'all', sort = 'ending' } = {}) {
   const q = query.trim().toLowerCase();
   let result = listings.filter((item) => {
+    if (cat === 'daily_entry') {
+      if (!isDailyEntry(item)) return false;
+    } else if (isDirectoryChip(cat)) {
+      return false;
+    } else if (cat && cat !== 'all' && item.category !== cat) {
+      return false;
+    }
     if (chip === 'free' && isPaidListing(item)) return false;
     if (chip === 'nationwide' && !isNationwide(item)) return false;
     if (chip === 'ending_soon' && !isEndingSoon(item)) return false;

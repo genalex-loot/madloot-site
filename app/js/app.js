@@ -17,6 +17,11 @@ import {
   isPaidListing,
   isActiveListing,
   entryKind,
+  fetchDirectory,
+  isDirectoryChip,
+  isDailyEntry,
+  chipLabel,
+  chipEmoji,
 } from './catalog.js';
 import {
   getSessionUser,
@@ -51,6 +56,12 @@ import {
   pullReminders,
   addReminder,
   removeReminder,
+  DEFAULT_REMINDER_PREFS,
+  pullReminderPrefs,
+  saveReminderPrefs,
+  pullDailyEntryReminders,
+  addDailyEntryReminder,
+  removeDailyEntryReminder,
   syncGameAccount,
   claimStreakReward,
   claimProfileBonus,
@@ -66,6 +77,7 @@ import {
 import { applyTheme, migrateThemeId } from './theme.js';
 import { renderRewards, renderShop, renderFollowUs } from './rewardsView.js';
 import { renderSlots, burstConfetti, settleReels, shareSlotsWin } from './slotsView.js';
+import { maybeShowFreeSpinPrompt, updateSlotsTabBadges } from './freeSpinPrompt.js';
 import { newRequestId } from '../config/lootSlotsCopy.js';
 import { renderProfile, readProfileForm } from './profileView.js';
 import {
@@ -92,6 +104,10 @@ const state = {
   refreshing: false,
   query: '',
   chip: 'all',
+  cat: 'all',
+  directory: [],
+  reminderPrefs: { daily_entry_nudge: false, birthday_week: false },
+  dailyReminders: {},
   sort: 'ending',
   view: 'browse',
   selectedId: null,
@@ -189,8 +205,20 @@ function visibleListings() {
   return filterAndSortListings(list, {
     query: state.query,
     chip: state.chip,
+    cat: state.cat,
     sort: state.sort,
   });
+}
+
+function isInBirthdayWeek(birthdate, now = new Date()) {
+  if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(String(birthdate).trim())) return false;
+  const [, mm, dd] = String(birthdate).trim().split('-').map(Number);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(today.getFullYear(), mm - 1, dd);
+  if (next < today) next = new Date(today.getFullYear() + 1, mm - 1, dd);
+  const start = new Date(next);
+  start.setDate(start.getDate() - 7);
+  return today >= start && today <= next;
 }
 
 function selectedListing() {
@@ -223,6 +251,9 @@ function renderMeta() {
       count.textContent = state.premiumLoading
         ? 'Loading Premium Contests…'
         : `${n} Premium Contests`;
+    } else if (isDirectoryChip(state.cat)) {
+      const n = (state.directory || []).filter((item) => item.kind === state.cat).length;
+      count.textContent = `${n} ${chipLabel(state.cat).toLowerCase()}`;
     } else {
       count.textContent = state.loading
         ? 'Loading giveaways…'
@@ -257,13 +288,71 @@ function renderNav() {
     btn.classList.toggle('is-active', on);
     btn.setAttribute('aria-current', on ? 'page' : 'false');
   });
+  updateSlotsTabBadges(state.slotsStatus);
   document.querySelectorAll('[data-chip]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.getAttribute('data-chip') === state.chip);
+  });
+  document.querySelectorAll('[data-cat]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.getAttribute('data-cat') === state.cat);
   });
   const sort = el('sort-select');
   if (sort) sort.value = state.sort;
   const search = el('search-input');
   if (search && search.value !== state.query) search.value = state.query;
+}
+
+
+function directoryCardHtml(item) {
+  const emoji = chipEmoji(item.kind);
+  return `<a class="dir-card" href="${escapeHtml(item.official_url)}" target="_blank" rel="noopener noreferrer" data-directory-id="${escapeHtml(item.id)}">
+    <span class="dir-ico" aria-hidden="true">${emoji}</span>
+    <span>
+      <p class="dir-brand">${escapeHtml(item.brand)}</p>
+      <p class="dir-reward">${escapeHtml(item.reward || '')}</p>
+      ${item.signup_requirement ? `<p class="dir-signup">${escapeHtml(item.signup_requirement)}</p>` : ''}
+      <p class="dir-cta">Open official page</p>
+    </span>
+  </a>`;
+}
+
+function renderContentNudge() {
+  const box = el('content-nudge');
+  if (!box) return;
+  const browse = state.view === 'browse';
+  if (!browse || (state.cat !== 'daily_entry' && state.cat !== 'birthday' && state.cat !== 'product_testing')) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  if (state.cat === 'daily_entry') {
+    const on = Boolean(state.reminderPrefs?.daily_entry_nudge);
+    const ids = Object.keys(state.dailyReminders || {});
+    const list = ids
+      .map((id) => state.listings.find((item) => item.id === id))
+      .filter(Boolean)
+      .map((item) => `<li>${escapeHtml(item.title)}</li>`)
+      .join('');
+    box.innerHTML = `
+      <p class="nudge-title">${on ? 'Daily reminder on' : 'Remind me daily'}</p>
+      <p class="nudge-hint">Saved to your account. The app sends a 9:00 AM nudge. Log entries to keep your streak. No credits for these.</p>
+      <button type="button" class="btn" data-action="daily-nudge">${on ? 'Turn off' : 'Remind me daily'}</button>
+      ${list ? `<p class="nudge-hint" style="margin-top:0.75rem">Your daily list</p><ul>${list}</ul>` : ''}
+    `;
+    return;
+  }
+  if (state.cat === 'birthday') {
+    const on = Boolean(state.reminderPrefs?.birthday_week);
+    const hasDob = Boolean(state.profile?.birthdate);
+    const week = isInBirthdayWeek(state.profile?.birthdate);
+    box.innerHTML = `
+      <p class="nudge-title">${week ? "It's your birthday week" : on ? 'Birthday-week reminder on' : 'Remind me in my birthday week'}</p>
+      <p class="nudge-hint">${hasDob ? 'Official brand sign-up pages only. The app will notify you.' : 'Add your date of birth in your profile first.'}</p>
+      <button type="button" class="btn" data-action="birthday-nudge">${on ? 'Turn off' : 'Remind me'}</button>
+    `;
+    return;
+  }
+  box.innerHTML = `<p class="nudge-hint">Official sign-up pages. Testers usually review or post in return.</p>`;
 }
 
 function cardHtml(listing) {
@@ -284,6 +373,7 @@ function cardHtml(listing) {
     <article class="card ${ended ? 'is-ended' : ''}" data-open="${escapeHtml(listing.id)}">
       <div class="card-top">
         <span class="cat">${categoryEmoji(listing.category)} ${escapeHtml(categoryLabel(listing.category))}</span>
+        ${isDailyEntry(listing) ? '<span class="daily-tag">Daily</span>' : ''}
         <span class="countdown ${urgent ? 'is-urgent' : ''} ${ended ? 'is-ended' : ''}">${escapeHtml(countdown)}</span>
       </div>
       <h3 class="card-title">${escapeHtml(listing.title)}</h3>
@@ -533,11 +623,16 @@ function renderGrid() {
     if (empty) empty.hidden = true;
     return;
   }
-  const items = visibleListings();
-  grid.innerHTML = items.map(cardHtml).join('');
+  renderContentNudge();
+  const dirKind = isDirectoryChip(state.cat) ? state.cat : null;
+  const dirItems = dirKind ? (state.directory || []).filter((item) => item.kind === dirKind) : [];
+  const items = dirKind ? [] : visibleListings();
+  grid.innerHTML = dirKind
+    ? dirItems.map(directoryCardHtml).join('')
+    : items.map(cardHtml).join('');
   if (empty) {
-    empty.hidden = items.length > 0;
-    if (!items.length && !state.loading) {
+    empty.hidden = (dirKind ? dirItems.length : items.length) > 0;
+    if (empty.hidden === false && !state.loading) {
       if (state.view === 'entered' && !state.user) {
         empty.innerHTML = '<h2>Sign in to track entries</h2><p>Create a free account to mark giveaways as entered. Your list stays in sync with the Mad Loot app.</p><button type="button" class="btn" data-open-signup="1">Create a free account</button>';
       } else if (state.view === 'saved' && !state.user) {
@@ -551,8 +646,10 @@ function renderGrid() {
         empty.innerHTML = '';
       } else if (state.error && !state.listings.length) {
         empty.innerHTML = '<h2>Couldn’t load giveaways</h2><p>Check your connection and reload.</p>';
+      } else if (dirKind) {
+        empty.innerHTML = '<h2>None yet</h2><p>Check back later.</p>';
       } else {
-        empty.innerHTML = '<h2>No matching giveaways</h2><p>Try another search word, or clear a filter.</p>';
+        empty.innerHTML = '<h2>No matching giveaways</h2><p>Try another chip, or clear a filter.</p>';
       }
     }
   }
@@ -621,6 +718,7 @@ function renderDetail() {
              ${rules && rules !== official ? `<a class="btn btn-ghost" href="${escapeHtml(rules)}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ''}`}
         <button type="button" class="btn ${entered ? 'btn-ghost' : 'btn-lg'}" data-action="enter" ${entered ? 'disabled' : ''}>${entered ? 'Entered' : 'Mark as Entered'}</button>
         <button type="button" class="btn btn-ghost" data-action="save">${saved ? 'Saved · Remove' : 'Save'}</button>
+        ${isDailyEntry(listing) ? `<button type="button" class="btn btn-ghost" data-action="remind-daily" aria-pressed="${state.dailyReminders[listing.id] ? 'true' : 'false'}">${state.dailyReminders[listing.id] ? 'Daily reminder on' : 'Remind me daily'}</button>` : ''}
         <button type="button" class="btn btn-ghost" data-action="remind" aria-pressed="${reminded ? 'true' : 'false'}">${reminded ? 'Reminder on' : 'Remind me'}</button>
       </div>
       <p class="fine-print">${escapeHtml(listing.premium_vetted ? premiumCopy.disclaimer : 'We list giveaways; we don’t run them. Read the official rules.')}</p>
@@ -821,10 +919,14 @@ async function loadCatalog(force = false) {
   else if (!state.listings.length) state.loading = true;
   renderMeta();
   if (!force) renderGrid();
-  const snap = await fetchLiveCatalog(force);
+  const [snap, directory] = await Promise.all([
+    fetchLiveCatalog(force),
+    fetchDirectory(undefined, force).catch(() => state.directory || []),
+  ]);
   state.listings = snap.listings;
   state.updatedAt = snap.updatedAt;
   state.error = snap.error;
+  state.directory = directory || [];
   state.loading = false;
   state.refreshing = false;
   await loadPremium();
@@ -837,6 +939,8 @@ async function loadUserData() {
     state.entries = {};
     state.favorites = {};
     state.reminders = {};
+    state.dailyReminders = {};
+    state.reminderPrefs = { ...DEFAULT_REMINDER_PREFS };
     state.game = { ...defaultGame };
     state.profile = null;
     state.slotsStatus = null;
@@ -851,17 +955,32 @@ async function loadUserData() {
   try {
     const synced = await syncGameAccount();
     if (synced?.state) applyGame(synced.state);
-    const [game, favorites, profileRow, reminders] = await Promise.all([
+    const [game, favorites, profileRow, reminders, reminderPrefs, dailyReminders] = await Promise.all([
       pullGameFromCloud(),
       pullFavorites(),
       pullProfile(),
       pullReminders(),
+      pullReminderPrefs(),
+      pullDailyEntryReminders(),
     ]);
     if (game) applyGame(game);
     state.favorites = favorites || {};
     state.reminders = reminders || {};
+    state.reminderPrefs = reminderPrefs || { ...DEFAULT_REMINDER_PREFS };
+    state.dailyReminders = dailyReminders || {};
     state.profile = mapProfileRow(profileRow, state.user.email);
     state.slotsStatus = await lootCheckIn();
+    updateSlotsTabBadges(state.slotsStatus);
+    maybeShowFreeSpinPrompt({
+      user: state.user,
+      status: state.slotsStatus,
+      view: state.view,
+      onSpinNow: () => {
+        state.view = 'slots';
+        renderNav();
+        renderGrid();
+      },
+    });
   } catch (err) {
     console.warn('Mad Loot: could not sync account data', err);
   }
@@ -903,6 +1022,54 @@ async function onSave(id) {
     renderDetail();
   } catch (err) {
     toast(err.message || 'Could not update saved giveaways.');
+  }
+}
+
+
+async function onDailyNudge() {
+  if (!requireUser({ type: 'daily-nudge' })) return;
+  try {
+    const next = !state.reminderPrefs.daily_entry_nudge;
+    state.reminderPrefs = await saveReminderPrefs({ daily_entry_nudge: next });
+    toast(next ? 'Daily reminder saved to your account. The app will notify you.' : 'Daily reminder off.');
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not set this reminder.');
+  }
+}
+
+async function onBirthdayNudge() {
+  if (!requireUser({ type: 'birthday-nudge' })) return;
+  if (!state.profile?.birthdate && !state.reminderPrefs.birthday_week) {
+    toast('Add your date of birth in your profile first.');
+    return;
+  }
+  try {
+    const next = !state.reminderPrefs.birthday_week;
+    state.reminderPrefs = await saveReminderPrefs({ birthday_week: next });
+    toast(next ? 'Birthday-week reminder saved. The app will notify you.' : 'Birthday-week reminder off.');
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not set this reminder.');
+  }
+}
+
+async function onRemindDaily(id) {
+  if (!requireUser({ type: 'remind-daily', id })) return;
+  try {
+    if (state.dailyReminders[id]) {
+      await removeDailyEntryReminder(id);
+      delete state.dailyReminders[id];
+      toast('Daily reminder off for this giveaway.');
+    } else {
+      const at = await addDailyEntryReminder(id);
+      state.dailyReminders[id] = at;
+      toast('Daily reminder saved to your account. The app will notify you too.');
+    }
+    renderGrid();
+    renderDetail();
+  } catch (err) {
+    toast(err.message || 'Could not update this reminder.');
   }
 }
 
@@ -1231,6 +1398,13 @@ function bind() {
       renderGrid();
       return;
     }
+    const cat = e.target.closest('[data-cat]');
+    if (cat) {
+      state.cat = cat.getAttribute('data-cat');
+      renderNav();
+      renderGrid();
+      return;
+    }
     const chip = e.target.closest('[data-chip]');
     if (chip) {
       state.chip = chip.getAttribute('data-chip');
@@ -1277,6 +1451,13 @@ function bind() {
     const action = e.target.closest('[data-action]');
     if (action) {
       const act = action.getAttribute('data-action');
+      if (act === 'daily-nudge') { void onDailyNudge(); return; }
+      if (act === 'birthday-nudge') { void onBirthdayNudge(); return; }
+      if (act === 'remind-daily') {
+        const listing = selectedListing();
+        if (listing) void onRemindDaily(listing.id);
+        return;
+      }
       if (el('drawer')?.contains(action)) {
         const listing = selectedListing();
         if (!listing) return;
