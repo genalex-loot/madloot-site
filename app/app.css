@@ -348,6 +348,92 @@ a:hover { color: var(--text); }
 }
 .result-count { color: var(--muted-2); font-size: 0.875rem; margin-left: auto; }
 
+.confirm-card {
+  position: relative;
+  margin: 0 0 1.25rem;
+  padding: 1.2rem 1.25rem 1.35rem;
+  padding-right: 5.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(182, 255, 59, 0.16), rgba(13, 36, 124, 0.92));
+  box-shadow: 0 0 0 1px rgba(61, 245, 255, 0.22), 0 0 1.75rem rgba(182, 255, 59, 0.12), var(--shadow);
+}
+.confirm-eyebrow {
+  margin: 0 0 0.2rem;
+  color: var(--focus);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.confirm-card h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 4vw, 2.15rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  color: var(--green);
+  text-shadow: 0 0 18px rgba(182, 255, 59, 0.35);
+}
+.confirm-lead,
+.confirm-keep,
+.confirm-have,
+.confirm-stores {
+  margin: 0 0 0.7rem;
+  color: var(--muted);
+}
+.confirm-open-app {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.15rem 0 0.95rem;
+}
+.confirm-keep {
+  color: var(--text);
+  font-weight: 600;
+}
+.confirm-have,
+.confirm-stores {
+  font-size: 0.9375rem;
+}
+.confirm-stores {
+  margin-bottom: 0;
+  color: var(--gold);
+  font-weight: 600;
+}
+.confirm-card-dismiss {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  min-height: 2.2rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.confirm-card-dismiss:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+@media (max-width: 699px) {
+  .confirm-card {
+    padding: 1.1rem 1rem 1.2rem;
+    padding-right: 1rem;
+    padding-top: 3.1rem;
+  }
+  .confirm-open-app {
+    max-width: none;
+  }
+}
+
 .banner {
   margin: 0 0 1rem;
   padding: 0.8rem 1rem;

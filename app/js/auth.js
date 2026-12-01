@@ -175,10 +175,31 @@ export function isRecoveryRedirect() {
   return hash.get('type') === 'recovery' || search.get('type') === 'recovery';
 }
 
+/**
+ * True when this visit is a sign-up confirmation (type=signup) or an
+ * email-confirmed auth callback (code / tokens present without another auth type).
+ */
+export function isSignupConfirmationRedirect() {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const search = new URLSearchParams(window.location.search);
+  const type = (hash.get('type') || search.get('type') || '').toLowerCase();
+  if (type === 'signup' || type === 'email') return true;
+  if (type === 'recovery' || type === 'magiclink' || type === 'invite' || type === 'email_change') {
+    return false;
+  }
+  const hasCallback =
+    search.has('code') ||
+    search.has('token_hash') ||
+    hash.has('access_token') ||
+    hash.has('refresh_token') ||
+    hash.has('token_hash');
+  return hasCallback && !type;
+}
+
 export function clearAuthParamsFromUrl() {
   const url = new URL(window.location.href);
-  ['code', 'type', 'error', 'error_description', 'error_code'].forEach((key) => url.searchParams.delete(key));
-  if (url.hash && /access_token|refresh_token|type=recovery|error=/.test(url.hash)) {
+  ['code', 'type', 'error', 'error_description', 'error_code', 'token_hash'].forEach((key) => url.searchParams.delete(key));
+  if (url.hash && /access_token|refresh_token|token_hash|type=|error=/.test(url.hash)) {
     url.hash = '';
   }
   window.history.replaceState({}, document.title, url.pathname + url.search);

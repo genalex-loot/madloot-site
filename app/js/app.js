@@ -28,8 +28,16 @@ import {
   updatePassword,
   deleteAccount,
   isRecoveryRedirect,
+  isSignupConfirmationRedirect,
   clearAuthParamsFromUrl,
 } from './auth.js';
+import {
+  rememberSignupConfirmation,
+  shouldShowConfirmOpenApp,
+  dismissConfirmOpenApp,
+  hasStoreListingUrls,
+  openMadLootApp,
+} from './confirmOpenApp.js';
 import {
   defaultGame,
   pullFavorites,
@@ -145,6 +153,19 @@ function toast(message) {
       state.toast = '';
       node.hidden = true;
     }, 3200);
+  }
+}
+
+function renderConfirmCard() {
+  const card = el('confirm-card');
+  if (!card) return;
+  const show = shouldShowConfirmOpenApp();
+  card.hidden = !show;
+  if (show) card.removeAttribute('hidden');
+  const note = el('confirm-stores-note');
+  if (note) {
+    // Keep the coming-soon note visible until real store listings exist.
+    note.hidden = hasStoreListingUrls();
   }
 }
 
@@ -1128,6 +1149,13 @@ async function onDeleteSubmit(event) {
 }
 
 function bind() {
+  el('confirm-open-app')?.addEventListener('click', (e) => {
+    openMadLootApp(e);
+  });
+  el('confirm-card-dismiss')?.addEventListener('click', () => {
+    dismissConfirmOpenApp();
+    renderConfirmCard();
+  });
   el('search-input')?.addEventListener('input', (e) => {
     state.query = e.target.value;
     renderGrid();
@@ -1280,15 +1308,23 @@ async function boot() {
   renderGrid();
 
   const recovery = isRecoveryRedirect();
+  const confirmed = isSignupConfirmationRedirect();
+  if (confirmed) rememberSignupConfirmation();
+
   const user = await getSessionUser();
   state.user = user;
   if (recovery && user) {
     openAuth('recovery');
     clearAuthParamsFromUrl();
-  } else if (window.location.search.includes('code=') || window.location.hash.includes('access_token')) {
+  } else if (
+    confirmed ||
+    window.location.search.includes('code=') ||
+    window.location.hash.includes('access_token')
+  ) {
     clearAuthParamsFromUrl();
-    if (user) toast('You are signed in');
+    if (user && !shouldShowConfirmOpenApp()) toast('You are signed in');
   }
+  renderConfirmCard();
   renderAuthButton();
 
   onAuthChange(async (next, event) => {

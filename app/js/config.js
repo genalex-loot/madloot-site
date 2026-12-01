@@ -29,6 +29,17 @@ export const LEGAL = {
 export const SPONSOR = 'GenAlex Industries LLC (Mad Loot)';
 export const TAGLINE = 'Loot the free stuff.';
 
+/** Custom URL scheme from giveaway-app/app.json ("scheme": "madloot"). */
+export const APP_DEEP_LINK = 'madloot://';
+
+/**
+ * Placeholder store listing URLs. Do not invent listings that are not live yet.
+ * Fill these in when Mad Loot is published, then the "Open the Mad Loot app"
+ * button can fall back to the matching store after a failed deep link.
+ */
+export const APP_STORE_URL = ''; // PLACEHOLDER: App Store URL when the listing is live
+export const PLAY_STORE_URL = ''; // PLACEHOLDER: Google Play URL when the listing is live
+
 /** Same threshold the mobile app uses when scoring “big prize” listings. */
 export const HIGH_VALUE_MIN = 500;
 /** Ending Soon chip: still open and ends within this many days. */
