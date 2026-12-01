@@ -285,6 +285,8 @@ export function categoryLabel(category) {
       return 'Giveaway';
     case 'freebie':
       return 'Freebie';
+    case 'sample':
+      return 'Samples';
     case 'local':
       return 'Local';
     default:
@@ -298,6 +300,7 @@ export function categoryEmoji(category) {
     contest: '🎨',
     giveaway: '🎁',
     freebie: '🪙',
+    sample: '🧴',
     instant_win: '⚡',
     local: '📍',
   };

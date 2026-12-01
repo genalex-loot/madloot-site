@@ -114,6 +114,7 @@ export const ALL_CATEGORIES = [
   { id: 'contest', label: 'Contests' },
   { id: 'giveaway', label: 'Giveaways' },
   { id: 'freebie', label: 'Freebies' },
+  { id: 'sample', label: 'Samples' },
   { id: 'instant_win', label: 'Instant win' },
   { id: 'local', label: 'Local' },
 ];
