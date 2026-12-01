@@ -34,6 +34,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/russo-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app/app.css">
   <script type="application/ld+json">
 {
@@ -94,7 +95,7 @@
   <a class="skip-link" href="#main">Skip to giveaways</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/?home=1">
         <img src="/logo-128.png" width="36" height="36" alt="">
         <span class="brand-name">Mad Loot</span>
       </a>
@@ -103,6 +104,9 @@
         <button type="button" data-view="premium">Premium</button>
         <button type="button" data-view="entered">Entered</button>
         <button type="button" data-view="saved">Saved</button>
+        <button type="button" data-view="rewards">Rewards</button>
+        <button type="button" data-view="shop">Shop</button>
+        <button type="button" data-view="slots">Slots</button>
       </nav>
       <div class="header-actions">
         <button type="button" class="btn btn-ghost" id="refresh-btn">Refresh</button>
@@ -148,6 +152,9 @@
         <button type="button" class="chip" data-view="premium">Premium</button>
         <button type="button" class="chip" data-view="entered">Entered</button>
         <button type="button" class="chip" data-view="saved">Saved</button>
+        <button type="button" class="chip" data-view="rewards">Rewards</button>
+        <button type="button" class="chip" data-view="shop">Shop</button>
+        <button type="button" class="chip" data-view="slots">Slots</button>
       </nav>
 
       <p class="banner" id="error-banner" hidden></p>
@@ -159,6 +166,7 @@
         <button type="button" class="chip" data-premium-chip="merch_purchase">Merch giveaways</button>
         <button type="button" class="chip" data-premium-chip="charity_raffle">Charity raffles</button>
       </div>
+      <section class="feature-panel" id="feature-panel" hidden></section>
       <div class="grid" id="grid" aria-live="polite"></div>
       <div class="empty" id="empty" hidden></div>
     </div>
@@ -180,7 +188,7 @@
       </div>
       <div>
         <ul class="footer-links">
-          <li><a href="/">Home</a></li>
+          <li><a href="/?home=1">Home</a></li>
           <li><a href="/privacy">Privacy Policy</a></li>
           <li><a href="/terms">Terms of Service</a></li>
           <li><a href="/support">Support</a></li>

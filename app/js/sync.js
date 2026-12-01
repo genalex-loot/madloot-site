@@ -4,6 +4,7 @@ import {
   PREMIUM_CREDIT_MULTIPLIER,
 } from './config.js';
 import { getSupabaseClient } from './catalog.js';
+import { mapProfileRow, profileToRow, REWARD_TIERS, creditsForTier } from '../config/rewards.js';
 
 export const defaultGame = {
   entries: {},
@@ -37,7 +38,7 @@ export function localDateKey(d = new Date()) {
 }
 
 function parseDateKey(key) {
-  const [y, m, d] = key.split('-').map((n) => Number(n));
+  const [y, m, d] = String(key).split('-').map((n) => Number(n));
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
@@ -325,4 +326,225 @@ export async function enableEndingSoonAlerts(profile) {
     .upsert({ user_id: userId, alerts }, { onConflict: 'user_id' });
   if (error) throw new Error(error.message || 'Could not update reminders.');
   return alerts;
+}
+
+
+function unwrapRpc(data) {
+  if (Array.isArray(data)) return data[0] ?? data;
+  return data;
+}
+
+export function etToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+function startOfWeekSunday(date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - d.getDay());
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function periodKeyFor(kind, day = etToday()) {
+  const d = parseDateKey(day);
+  if (kind === 'daily') return `daily:${day}`;
+  if (kind === 'weekly') return `weekly:${startOfWeekSunday(d)}`;
+  if (kind === 'monthly') return `monthly:${day.slice(0, 7)}`;
+  if (kind === 'quarterly') {
+    const q = Math.floor(d.getMonth() / 3) + 1;
+    return `quarterly:${d.getFullYear()}-Q${q}`;
+  }
+  return `annual:${String(d.getFullYear())}`;
+}
+
+export function progressForTier(state, tierId, today = etToday()) {
+  const tier = REWARD_TIERS.find((t) => t.id === tierId);
+  if (!tier) throw new Error('Unknown reward tier');
+  const periodKey = periodKeyFor(tierId, today);
+  const current = (state.activityDays || []).filter((day) => periodKeyFor(tierId, day) === periodKey).length;
+  const claimedAt = (state.claimedRewards || {})[periodKey] ?? null;
+  const claimed = Boolean(claimedAt);
+  const premium = hasPremium(state);
+  const credits = creditsForTier(tier.credits, premium);
+  return {
+    tierId,
+    periodKey,
+    current,
+    threshold: tier.threshold,
+    baseCredits: tier.credits,
+    credits,
+    multiplier: premium ? 2 : 1,
+    claimable: !claimed && current >= tier.threshold,
+    claimed,
+    claimedAt,
+    name: tier.name,
+    emoji: tier.emoji,
+    description: tier.description,
+    periodLabel: tier.periodLabel,
+  };
+}
+
+export function allTierProgress(state, today = etToday()) {
+  return REWARD_TIERS.map((t) => progressForTier(state, t.id, today));
+}
+
+async function refreshGameAfterRpc() {
+  return (await pullGameFromCloud()) || { ...defaultGame };
+}
+
+export async function callGameRpc(fn, args = {}) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to continue.');
+  const { data, error } = await client.rpc(fn, args);
+  if (error) throw new Error(error.message || 'Something went wrong.');
+  const result = unwrapRpc(data) || {};
+  const state = await refreshGameAfterRpc();
+  return { result, state };
+}
+
+export async function syncGameAccount() {
+  try {
+    return await callGameRpc('sync_game_account');
+  } catch (err) {
+    console.warn('Mad Loot: could not sync game account', err.message);
+    return { result: { ok: false }, state: (await pullGameFromCloud()) || { ...defaultGame } };
+  }
+}
+
+export async function claimStreakReward(tierId) {
+  return callGameRpc('claim_streak_reward', { p_tier: tierId });
+}
+
+export async function claimProfileBonus() {
+  return callGameRpc('claim_profile_bonus');
+}
+
+export async function buyStoreItem(itemId) {
+  return callGameRpc('buy_store_item', { p_item_id: itemId });
+}
+
+export async function redeemPremiumMonth() {
+  return callGameRpc('redeem_premium_month');
+}
+
+export async function recordAmoeEntry() {
+  return callGameRpc('record_amoe_entry');
+}
+
+export async function lootCheckIn() {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) return null;
+  const { data, error } = await client.rpc('daily_loot_check_in');
+  if (error) {
+    console.warn('Mad Loot: slots check-in failed', error.message);
+    return null;
+  }
+  return unwrapRpc(data);
+}
+
+export async function claimLootPlay(requestId) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to play Loot Slots.');
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data, error } = await client.rpc('claim_daily_loot_play', {
+      p_game: 'slots',
+      p_client_request_id: requestId,
+    });
+    if (!error) {
+      const result = unwrapRpc(data);
+      const state = await refreshGameAfterRpc();
+      if (typeof result?.credits === 'number') {
+        state.credits = result.credits;
+      }
+      if (typeof result?.streak_freezes === 'number') {
+        state.streakFreezes = result.streak_freezes;
+      }
+      if (result?.premium_until) state.premiumUntil = result.premium_until;
+      return { result, state };
+    }
+    lastError = error;
+  }
+  throw new Error(lastError?.message || 'Could not reach Mad Loot. Try again.');
+}
+
+export async function equipTheme(themeId) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to change your theme.');
+  const { error } = await client
+    .from('game_profiles')
+    .update({ active_theme: themeId || 'default' })
+    .eq('user_id', userId);
+  if (error) throw new Error(error.message || 'Could not change theme.');
+  const state = await refreshGameAfterRpc();
+  return state;
+}
+
+export async function pushProfile(profile) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to save your profile.');
+  const { error } = await client
+    .from('profiles')
+    .upsert(profileToRow(userId, profile), { onConflict: 'user_id' });
+  if (error) throw new Error(error.message || 'Could not save your profile.');
+  return mapProfileRow(await (async () => {
+    const { data } = await client.from('profiles').select('*').eq('user_id', userId).maybeSingle();
+    return data;
+  })(), profile.email);
+}
+
+export { mapProfileRow };
+
+export async function pullReminders() {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) return {};
+  const { data, error } = await client
+    .from('listing_reminders')
+    .select('giveaway_id, reminded_at')
+    .eq('user_id', userId);
+  if (error) {
+    console.warn('Mad Loot: could not load reminders', error.message);
+    return {};
+  }
+  const out = {};
+  for (const row of data ?? []) out[row.giveaway_id] = row.reminded_at;
+  return out;
+}
+
+export async function addReminder(giveawayId) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to set a reminder.');
+  const remindedAt = new Date().toISOString();
+  const { error } = await client.from('listing_reminders').upsert(
+    { user_id: userId, giveaway_id: giveawayId, reminded_at: remindedAt },
+    { onConflict: 'user_id,giveaway_id' },
+  );
+  if (error) throw new Error(error.message || 'Could not set a reminder.');
+  return remindedAt;
+}
+
+export async function removeReminder(giveawayId) {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!userId) throw new Error('Sign in to update reminders.');
+  const { error } = await client
+    .from('listing_reminders')
+    .delete()
+    .eq('user_id', userId)
+    .eq('giveaway_id', giveawayId);
+  if (error) throw new Error(error.message || 'Could not remove this reminder.');
 }

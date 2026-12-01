@@ -40,7 +40,25 @@ import {
   pullProfile,
   enableEndingSoonAlerts,
   hasPremium,
+  pullReminders,
+  addReminder,
+  removeReminder,
+  syncGameAccount,
+  claimStreakReward,
+  claimProfileBonus,
+  buyStoreItem,
+  recordAmoeEntry,
+  lootCheckIn,
+  claimLootPlay,
+  equipTheme,
+  pushProfile,
+  mapProfileRow,
 } from './sync.js';
+import { applyTheme, migrateThemeId } from './theme.js';
+import { renderRewards, renderShop } from './rewardsView.js';
+import { renderSlots, burstConfetti, settleReels } from './slotsView.js';
+import { newRequestId } from '../config/lootSlotsCopy.js';
+import { renderProfile, readProfileForm } from './profileView.js';
 import {
   premiumCopy,
   fillCopy,
@@ -84,37 +102,26 @@ const state = {
   premiumError: null,
   premiumLoading: true,
   premiumChip: 'all',
+  reminders: {},
+  slotsStatus: null,
+  slotsLast: null,
+  slotsSpinning: false,
+  slotsRequestId: null,
 };
 
 const el = (id) => document.getElementById(id);
 
-// Per-giveaway "Reminder on" state for this browser. The account-level
-// ending-soon alert setting lives in the profile; this only tracks which
-// giveaways the user asked to be reminded about, so the button can toggle.
-const REMINDERS_KEY = 'madloot.webReminders';
-function loadReminders() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(REMINDERS_KEY) || '{}');
-    return raw && typeof raw === 'object' ? raw : {};
-  } catch {
-    return {};
-  }
+const FEATURE_VIEWS = new Set(['rewards', 'shop', 'slots', 'profile']);
+
+function remindersFor() {
+  return state.reminders || {};
 }
-function saveReminders(map) {
-  try { localStorage.setItem(REMINDERS_KEY, JSON.stringify(map)); } catch { /* storage unavailable */ }
-}
-function remindersFor(userId) {
-  const all = loadReminders();
-  return (userId && all[userId] && typeof all[userId] === 'object') ? all[userId] : {};
-}
-function setReminder(userId, id, on) {
-  if (!userId) return;
-  const all = loadReminders();
-  const mine = { ...(all[userId] || {}) };
-  if (on) mine[id] = new Date().toISOString();
-  else delete mine[id];
-  all[userId] = mine;
-  saveReminders(all);
+
+function applyGame(game) {
+  if (!game) return;
+  state.game = game;
+  state.entries = game.entries || {};
+  applyTheme(migrateThemeId(game.activeTheme || 'default'));
 }
 
 function escapeHtml(value) {
@@ -211,8 +218,9 @@ function renderAuthButton() {
   const btn = el('account-btn');
   if (!btn) return;
   if (state.user) {
-    btn.textContent = state.user.email;
-    btn.setAttribute('aria-label', `Account: ${state.user.email}`);
+    const name = (state.profile && (state.profile.displayName || state.profile.fullName)) || state.user.email;
+    btn.textContent = name;
+    btn.setAttribute('aria-label', `Profile: ${name}`);
   } else {
     btn.textContent = 'Sign in';
     btn.setAttribute('aria-label', 'Sign in or create an account');
@@ -472,7 +480,28 @@ function renderGrid() {
       error.textContent = '';
     }
   }
+  renderFeaturePage();
+  const browseChrome = !FEATURE_VIEWS.has(state.view);
+  document.querySelectorAll('.toolbar, .mobile-views, .hero-row').forEach((node) => {
+    if (node.classList.contains('mobile-views')) {
+      node.hidden = false;
+    } else {
+      node.hidden = !browseChrome && state.view !== 'premium';
+    }
+  });
+  const hero = document.querySelector('.hero-row');
+  if (hero) hero.hidden = FEATURE_VIEWS.has(state.view);
+  const toolbar = document.querySelector('.toolbar');
+  if (toolbar) toolbar.hidden = FEATURE_VIEWS.has(state.view);
+  if (FEATURE_VIEWS.has(state.view)) {
+    if (grid) { grid.innerHTML = ''; grid.hidden = true; }
+    if (empty) empty.hidden = true;
+    renderMeta();
+    renderPremium();
+    return;
+  }
   if (!grid) return;
+  grid.hidden = false;
   if (state.loading && !state.listings.length) {
     grid.innerHTML = Array.from({ length: 8 }, () => '<div class="card skeleton" aria-hidden="true"></div>').join('');
     if (empty) empty.hidden = true;
@@ -522,7 +551,7 @@ function renderDetail() {
   }
   const entered = Boolean(state.entries[listing.id]);
   const saved = Boolean(state.favorites[listing.id]);
-  const reminded = Boolean(state.user && remindersFor(state.user.id)[listing.id]);
+  const reminded = Boolean(state.user && remindersFor()[listing.id]);
   const ended = !isActiveListing(listing);
   const value = prizeValueLabel(listing);
   const rules = listing.rules_url || listing.source_url;
@@ -781,8 +810,12 @@ async function loadUserData() {
   if (!state.user) {
     state.entries = {};
     state.favorites = {};
+    state.reminders = {};
     state.game = { ...defaultGame };
     state.profile = null;
+    state.slotsStatus = null;
+    state.slotsLast = null;
+    applyTheme('default');
     renderAuthButton();
     await loadPremium();
     renderGrid();
@@ -790,17 +823,19 @@ async function loadUserData() {
     return;
   }
   try {
-    const [game, favorites, profile] = await Promise.all([
+    const synced = await syncGameAccount();
+    if (synced?.state) applyGame(synced.state);
+    const [game, favorites, profileRow, reminders] = await Promise.all([
       pullGameFromCloud(),
       pullFavorites(),
       pullProfile(),
+      pullReminders(),
     ]);
-    if (game) {
-      state.game = game;
-      state.entries = game.entries || {};
-    }
+    if (game) applyGame(game);
     state.favorites = favorites || {};
-    state.profile = profile;
+    state.reminders = reminders || {};
+    state.profile = mapProfileRow(profileRow, state.user.email);
+    state.slotsStatus = await lootCheckIn();
   } catch (err) {
     console.warn('Mad Loot: could not sync account data', err);
   }
@@ -847,13 +882,16 @@ async function onSave(id) {
 
 async function onRemind(id) {
   if (!requireUser({ type: 'remind', id })) return;
-  if (remindersFor(state.user.id)[id]) {
-    setReminder(state.user.id, id, false);
-    toast('Reminder off for this giveaway.');
-    renderDetail();
-    return;
-  }
   try {
+    if (remindersFor()[id]) {
+      await removeReminder(id);
+      const next = { ...state.reminders };
+      delete next[id];
+      state.reminders = next;
+      toast('Reminder off for this giveaway.');
+      renderDetail();
+      return;
+    }
     if (!state.favorites[id]) {
       const savedAt = await addFavorite(id);
       state.favorites = { ...state.favorites, [id]: savedAt };
@@ -861,12 +899,159 @@ async function onRemind(id) {
     const alerts = await enableEndingSoonAlerts(state.profile);
     if (state.profile) state.profile = { ...state.profile, alerts };
     else state.profile = { alerts };
-    setReminder(state.user.id, id, true);
-    toast('Saved. Ending-soon reminders are on in your account.');
+    const at = await addReminder(id);
+    state.reminders = { ...state.reminders, [id]: at };
+    toast('Reminder saved to your account. The app will notify you too.');
     renderGrid();
     renderDetail();
   } catch (err) {
     toast(err.message || 'Could not set a reminder.');
+  }
+}
+
+function renderFeaturePage() {
+  const panel = el('feature-panel');
+  if (!panel) return;
+  if (!FEATURE_VIEWS.has(state.view)) {
+    panel.hidden = true;
+    panel.innerHTML = '';
+    return;
+  }
+  panel.hidden = false;
+  const ctx = {
+    user: state.user,
+    game: state.game,
+    profile: state.profile,
+    email: state.user?.email,
+    status: state.slotsStatus,
+    spinning: state.slotsSpinning,
+    last: state.slotsLast,
+  };
+  if (state.view === 'rewards') panel.innerHTML = renderRewards(ctx);
+  else if (state.view === 'shop') panel.innerHTML = renderShop(ctx);
+  else if (state.view === 'slots') panel.innerHTML = renderSlots(ctx);
+  else if (state.view === 'profile') panel.innerHTML = renderProfile(ctx);
+  panel.querySelectorAll('.progress-bar').forEach((node) => {
+    const label = node.previousElementSibling?.textContent || '';
+    const m = label.match(/(\d+)\s*%/);
+    const pct = m ? Number(m[1]) : 0;
+    const fill = node.querySelector('span');
+    if (fill) fill.style.width = pct + '%';
+  });
+  if (state.view === 'slots') {
+    requestAnimationFrame(() => requestAnimationFrame(() => settleReels(panel)));
+  }
+}
+
+async function onClaimTier(tierId) {
+  try {
+    const { result, state: next } = await claimStreakReward(tierId);
+    applyGame(next);
+    toast(result.message || (result.ok ? 'Reward claimed' : 'Could not claim this reward'));
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not claim this reward.');
+  }
+}
+
+async function onClaimProfileBonus() {
+  try {
+    const { result, state: next } = await claimProfileBonus();
+    applyGame(next);
+    const row = await pullProfile();
+    state.profile = mapProfileRow(row, state.user?.email);
+    toast(result.message || (result.ok ? 'Profile bonus claimed' : 'Could not claim the bonus'));
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not claim the profile bonus.');
+  }
+}
+
+async function onBuyItem(itemId) {
+  try {
+    const { result, state: next } = await buyStoreItem(itemId);
+    applyGame(next);
+    toast(result.message || (result.ok ? 'Done' : 'Could not complete this purchase'));
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not complete this purchase.');
+  }
+}
+
+async function onEquipTheme(itemId) {
+  try {
+    const next = await equipTheme(itemId);
+    applyGame(next);
+    toast('Theme updated');
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not change theme.');
+  }
+}
+
+async function onRecordAmoe() {
+  try {
+    const { result, state: next } = await recordAmoeEntry();
+    applyGame(next);
+    toast(result.message || (result.ok ? 'AMOE entry recorded' : 'Could not record AMOE'));
+    renderGrid();
+  } catch (err) {
+    toast(err.message || 'Could not record a free entry.');
+  }
+}
+
+async function onSlotsPull() {
+  if (!requireUser({ type: 'slots' })) return;
+  if (state.slotsSpinning) return;
+  const requestId = newRequestId();
+  state.slotsRequestId = requestId;
+  state.slotsSpinning = true;
+  renderGrid();
+  const started = Date.now();
+  try {
+    const { result, state: next } = await claimLootPlay(requestId);
+    const wait = Math.max(0, 1400 - (Date.now() - started));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    applyGame(next);
+    state.slotsStatus = result;
+    state.slotsLast = result;
+    state.slotsSpinning = false;
+    renderGrid();
+    if (result && result.ok !== false && !result.error) {
+      burstConfetti(el('feature-panel'));
+      toast(result.prize ? 'You looted a prize!' : (result.message || 'Pull complete'));
+    } else {
+      toast(result?.error === 'not_enough_credits'
+        ? 'You need 5 credits for this pull.'
+        : result?.error === 'already_played'
+          ? 'You already pulled today. Come back tomorrow!'
+          : (result?.message || 'That pull did not go through.'));
+    }
+  } catch (err) {
+    state.slotsSpinning = false;
+    renderGrid();
+    toast(err.message || 'Could not pull the lever.');
+  }
+}
+
+async function onSaveProfile(event) {
+  event.preventDefault();
+  const form = event.target;
+  const errNode = el('profile-error');
+  if (errNode) { errNode.hidden = true; errNode.textContent = ''; }
+  try {
+    const nextProfile = readProfileForm(form, state.profile);
+    const saved = await pushProfile(nextProfile);
+    state.profile = saved;
+    toast('Profile saved to your account');
+    renderGrid();
+  } catch (err) {
+    if (errNode) {
+      errNode.hidden = false;
+      errNode.textContent = err.message || 'Could not save your profile.';
+    } else {
+      toast(err.message || 'Could not save your profile.');
+    }
   }
 }
 
@@ -952,13 +1137,27 @@ function bind() {
     renderGrid();
   });
   el('refresh-btn')?.addEventListener('click', () => loadCatalog(true));
-  el('account-btn')?.addEventListener('click', () => openAuth(state.user ? 'account' : 'signin'));
+  el('account-btn')?.addEventListener('click', () => {
+    if (state.user) {
+      state.view = 'profile';
+      renderNav();
+      renderGrid();
+    } else {
+      openAuth('signin');
+    }
+  });
 
   document.addEventListener('click', (e) => {
     const viewBtn = e.target.closest('[data-view]');
     if (viewBtn) {
       state.view = viewBtn.getAttribute('data-view');
       renderNav();
+      if (state.view === 'slots' && state.user) {
+        lootCheckIn().then((status) => {
+          state.slotsStatus = status;
+          renderGrid();
+        });
+      }
       renderGrid();
       return;
     }
@@ -1006,13 +1205,22 @@ function bind() {
       return;
     }
     const action = e.target.closest('[data-action]');
-    if (action && el('drawer')?.contains(action)) {
-      const listing = selectedListing();
-      if (!listing) return;
-      if (action.getAttribute('data-action') === 'enter') onEnter(listing.id);
-      if (action.getAttribute('data-action') === 'save') onSave(listing.id);
-      if (action.getAttribute('data-action') === 'remind') onRemind(listing.id);
-      return;
+    if (action) {
+      const act = action.getAttribute('data-action');
+      if (el('drawer')?.contains(action)) {
+        const listing = selectedListing();
+        if (!listing) return;
+        if (act === 'enter') onEnter(listing.id);
+        if (act === 'save') onSave(listing.id);
+        if (act === 'remind') onRemind(listing.id);
+        return;
+      }
+      if (act === 'claim-tier') { void onClaimTier(action.getAttribute('data-tier')); return; }
+      if (act === 'claim-profile-bonus') { void onClaimProfileBonus(); return; }
+      if (act === 'buy-item') { void onBuyItem(action.getAttribute('data-item')); return; }
+      if (act === 'equip-theme') { void onEquipTheme(action.getAttribute('data-item')); return; }
+      if (act === 'record-amoe') { void onRecordAmoe(); return; }
+      if (act === 'slots-pull') { void onSlotsPull(); return; }
     }
     const authAct = e.target.closest('[data-auth-act]');
     if (authAct) {
@@ -1031,8 +1239,18 @@ function bind() {
     }
   });
 
+  document.addEventListener('change', (e) => {
+    const form = e.target.closest('#profile-form');
+    if (!form) return;
+    form.querySelectorAll('label.chip').forEach((lab) => {
+      const input = lab.querySelector('input');
+      lab.classList.toggle('is-active', Boolean(input?.checked));
+    });
+  });
+
   document.addEventListener('submit', (e) => {
     if (e.target.id === 'auth-form') onAuthSubmit(e);
+    if (e.target.id === 'profile-form') onSaveProfile(e);
     if (e.target.id === 'delete-form') onDeleteSubmit(e);
   });
 
