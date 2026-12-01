@@ -1,5 +1,5 @@
 /**
- * Daily "Free spin ready" prompt + Slots tab badge.
+ * Daily "Free slot pull ready" prompt + Slots tab badge.
  * Availability comes from the server (play_cost === 0 and a play left today).
  * The prompt is shown at most once per Eastern Time calendar day (midnight ET).
  */
@@ -51,8 +51,8 @@ export function updateSlotsTabBadges(status) {
     }
     badge.hidden = !on;
     if (on) {
-      btn.setAttribute('aria-label', 'Slots, free spin ready');
-    } else if (btn.getAttribute('aria-label') === 'Slots, free spin ready') {
+      btn.setAttribute('aria-label', 'Slots, free slot pull ready');
+    } else if (btn.getAttribute('aria-label') === 'Slots, free slot pull ready') {
       btn.removeAttribute('aria-label');
     }
   });
