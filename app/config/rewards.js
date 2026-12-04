@@ -1,6 +1,6 @@
 export const ENTRIES_PER_CREDIT_PACK = 12;
 export const CREDITS_PER_ENTRY_PACK = 1;
-export const PREMIUM_PRICE_USD = 4.99;
+export const PREMIUM_PRICE_USD = 2.99;
 export const PREMIUM_PERIOD_DAYS = 30;
 export const CREDITS_FOR_PREMIUM_MONTH = 100;
 export const PROFILE_COMPLETE_CREDITS = 5;

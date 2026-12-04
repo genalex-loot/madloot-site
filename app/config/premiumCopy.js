@@ -22,7 +22,7 @@ export const premiumCopy = {
       "❄️ 4 streak freezes + 1 free monthly",
       "🎰 2nd daily Loot Slots pull",
     ],
-    price: "$4.99/mo · Cancel anytime",
+    price: "$2.99/mo · Cancel anytime",
     cancelAnytime: "Cancel anytime. No penalties.",
     cta: "Unlock Premium Contests",
   },
@@ -30,7 +30,7 @@ export const premiumCopy = {
   locked: {
     header: "{count} Premium Contests live · up to {topPrize} in prizes",
     teaser: "The biggest prizes live here.",
-    lockedCardButton: "🔒 Unlock with Premium · $4.99/mo",
+    lockedCardButton: "🔒 Unlock with Premium · $2.99/mo",
     moreRow: "+{remaining} more Premium Contests",
   },
 

@@ -34,7 +34,7 @@ export function subscribeInAppCard() {
   return `
     <section class="card subscribe-card" data-testid="subscribe-in-app">
       <h3>Subscribe in the Mad Loot app</h3>
-      <p>Premium is $4.99 a month, billed through the App Store or Google Play. It is not sold on this website.</p>
+      <p>Premium is $2.99 a month, billed through the App Store or Google Play. It is not sold on this website.</p>
       <div class="stack-actions">
         <a class="btn btn-ghost" href="https://apps.apple.com/app/expo-go/id982107779">iPhone — Expo Go beta</a>
         <a class="btn btn-ghost" href="https://play.google.com/store/apps/details?id=host.exp.exponent">Android — Expo Go beta</a>
