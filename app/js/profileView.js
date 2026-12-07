@@ -8,6 +8,7 @@ import {
 } from '../config/rewards.js';
 import { guestPrompt, subscribeInAppCard } from './rewardsView.js';
 import { hasPremium } from './sync.js';
+import { levelCardHtml, levelsListHtml } from './levelView.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -44,6 +45,8 @@ export function renderProfile({ user, game, profile, email }) {
         <p>${escapeHtml(user.email || email || '')}</p>
         <p><strong>Profile: ${completeness.filled} of ${completeness.total}</strong> · 🔥 ${game.streak || 0}-day streak · ${game.credits || 0} credits</p>
       </header>
+      ${levelCardHtml(Object.keys(game.entries || {}).length, premium)}
+      ${levelsListHtml(Object.keys(game.entries || {}).length, premium)}
       ${premium ? '<p class="pill-ok">Premium is on</p>' : subscribeInAppCard()}
 
       <form id="profile-form" class="profile-form" data-testid="profile-form">

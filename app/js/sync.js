@@ -4,7 +4,7 @@ import {
   PREMIUM_CREDIT_MULTIPLIER,
 } from './config.js';
 import { getSupabaseClient } from './catalog.js';
-import { mapProfileRow, profileToRow, REWARD_TIERS, creditsForTier } from '../config/rewards.js';
+import { mapProfileRow, profileToRow, REWARD_TIERS, creditsForTier, levelLabel } from '../config/rewards.js';
 
 export const defaultGame = {
   entries: {},
@@ -28,6 +28,7 @@ export const defaultGame = {
   drawingEntries: {},
   amoeEntries: {},
   entriesTowardInterstitial: 0,
+  entryLevelAwarded: 0,
 };
 
 export function localDateKey(d = new Date()) {
@@ -259,6 +260,7 @@ export async function pullGameFromCloud() {
     drawingEntries: row?.drawing_entries ?? {},
     amoeEntries: row?.amoe_entries ?? {},
     entriesTowardInterstitial: row?.entries_toward_interstitial ?? 0,
+    entryLevelAwarded: row?.entry_level ?? 0,
   };
 }
 
@@ -288,7 +290,18 @@ export async function markEntered(giveawayId, currentGame) {
   let message = 'Entry logged!';
   if (freezesUsed) message = `Streak saved with ${freezesUsed} freeze${freezesUsed === 1 ? '' : 's'}!`;
   if ((result.credits || 0) > 0) message = `Credit earned! You now have ${state.credits}.`;
-  return { state, already: false, message, freezesUsed };
+  // The database pays level bonuses and tells us when a level was just reached.
+  let levelUp = null;
+  if (result.level_up) {
+    levelUp = {
+      level: result.level_up.level,
+      credits: result.level_up.credits,
+      baseCredits: result.level_up.base_credits ?? result.level_up.credits,
+      multiplier: result.level_up.multiplier ?? 1,
+    };
+    message = `${levelLabel(levelUp.level)} reached! +${levelUp.credits} credits`;
+  }
+  return { state, already: false, message, freezesUsed, levelUp };
 }
 
 export async function pullProfile() {

@@ -23,6 +23,67 @@ export const PREMIUM_CREDIT_MULTIPLIER = 2;
 export const DRAWING_ENTRY_COST = 10;
 export const DRAWING_MAX_CREDIT_ENTRIES = 10;
 
+/**
+ * Entry levels. Level = lifetime logged giveaway entries (every entry counts, any number a day).
+ * Streaks are separate. Each level pays a one-time bonus (Premium 2x); the database pays it once.
+ * Keep entries and bonusCredits in sync with src/config/rewards.ts in the app and the
+ * private.entry_level_* functions in Supabase.
+ * Titles picked by Alex on Dec 7, 2026. Rename a level by changing its `title` here.
+ * `icon` / `iconLocked` are the badge images Alex picked (option A of each sheet), in app/assets/levels/.
+ * null = no icon: the badge falls back to the level number.
+ */
+export const LEVELS = [
+  { level: 1, entries: 10, bonusCredits: 5, title: 'Loot Rookie', icon: '/app/assets/levels/level-1.png', iconLocked: '/app/assets/levels/level-1-locked.png' },
+  { level: 2, entries: 50, bonusCredits: 15, title: 'Loot Hustler', icon: '/app/assets/levels/level-2.png', iconLocked: '/app/assets/levels/level-2-locked.png' },
+  { level: 3, entries: 100, bonusCredits: 25, title: 'Loot Hunter', icon: '/app/assets/levels/level-3.png', iconLocked: '/app/assets/levels/level-3-locked.png' },
+  { level: 4, entries: 250, bonusCredits: 50, title: 'Loot Boss', icon: '/app/assets/levels/level-4.png', iconLocked: '/app/assets/levels/level-4-locked.png' },
+  { level: 5, entries: 500, bonusCredits: 100, title: 'Loot Legend', icon: '/app/assets/levels/level-5.png', iconLocked: '/app/assets/levels/level-5-locked.png' },
+  { level: 6, entries: 1000, bonusCredits: 200, title: 'Loot Lord', icon: '/app/assets/levels/level-6.png', iconLocked: '/app/assets/levels/level-6-locked.png' },
+];
+
+export function levelBonusCredits(level, premium) {
+  const def = LEVELS.find((l) => l.level === level);
+  return def ? def.bonusCredits * (premium ? PREMIUM_CREDIT_MULTIPLIER : 1) : 0;
+}
+
+export function levelIcon(level) {
+  const def = LEVELS.find((l) => l.level === level);
+  return (def && def.icon) || null;
+}
+
+/** "Level 3 · Loot Hunter". Falls back to "Level 3" if a title is the placeholder "Level 3". */
+export function levelLabel(level) {
+  if (level <= 0) return 'No level yet';
+  const def = LEVELS.find((l) => l.level === level);
+  if (!def) return `Level ${level}`;
+  return def.title === `Level ${level}` ? def.title : `Level ${level} · ${def.title}`;
+}
+
+export function levelForEntries(entryCount) {
+  return LEVELS.filter((l) => entryCount >= l.entries).length;
+}
+
+export function levelProgress(entryCount) {
+  const entries = Math.max(0, Math.floor(entryCount));
+  const level = levelForEntries(entries);
+  const next = LEVELS.find((l) => l.level === level + 1) || null;
+  const floor = level > 0 ? LEVELS[level - 1].entries : 0;
+  const fmt = (n) => n.toLocaleString('en-US');
+  if (!next) {
+    return { level, label: levelLabel(level), entries, next: null, remaining: 0, fraction: 1, text: `${fmt(entries)} entries · Top level` };
+  }
+  const fraction = Math.min(1, Math.max(0, (entries - floor) / (next.entries - floor)));
+  return {
+    level,
+    label: levelLabel(level),
+    entries,
+    next,
+    remaining: next.entries - entries,
+    fraction,
+    text: `${fmt(entries)} / ${fmt(next.entries)} entries to Level ${next.level}`,
+  };
+}
+
 export const REWARD_TIERS = [
   { id: 'daily', name: 'Daily', emoji: '☀️', description: 'Log at least one entry today', threshold: 1, credits: 1, periodLabel: 'today' },
   { id: 'weekly', name: 'Weekly', emoji: '📅', description: 'Enter on 5 of 7 days this week (Sun–Sat)', threshold: 5, credits: 8, periodLabel: 'this week' },
@@ -91,6 +152,7 @@ export const STORE_ITEMS = [
 export const CREDITS_HOW_IT_WORKS = [
   'Free for everyone. No purchase necessary.',
   `Every ${ENTRIES_PER_CREDIT_PACK} entries = ${CREDITS_PER_ENTRY_PACK} credit. Streaks pay more.`,
+  `Level up for one-time bonus credits: ${LEVELS.map((l) => `${l.entries.toLocaleString('en-US')} entries +${l.bonusCredits}`).join(', ')}. Premium gets ${PREMIUM_CREDIT_MULTIPLIER}x.`,
   'Credits have no cash value and can’t be sold or withdrawn.',
   'Unused credits expire after 12 months of inactivity.',
 ].join(' ');

@@ -11,6 +11,7 @@ import {
 } from '../config/rewards.js';
 import { allTierProgress, hasPremium } from './sync.js';
 import { themeName, migrateThemeId } from './theme.js';
+import { levelCardHtml, levelsListHtml } from './levelView.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -71,6 +72,8 @@ export function renderRewards({ user, game, profile, email }) {
         <strong>Follow us</strong>
         <p>Loot Drop codes on our socials.</p>
       </button>
+      ${levelCardHtml(Object.keys(game.entries || {}).length, premium)}
+      ${levelsListHtml(Object.keys(game.entries || {}).length, premium)}
       <div class="stat-grid">
         <div class="stat-card">
           <p class="stat-label">Credits</p>

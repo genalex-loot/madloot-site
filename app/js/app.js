@@ -76,6 +76,7 @@ import {
 } from './sync.js';
 import { applyTheme, migrateThemeId } from './theme.js';
 import { renderRewards, renderShop, renderFollowUs } from './rewardsView.js';
+import { showLevelUp, levelCardHtml } from './levelView.js';
 import { renderSlots, burstConfetti, settleReels, shareSlotsWin } from './slotsView.js';
 import { maybeShowFreeSpinPrompt, updateSlotsTabBadges } from './freeSpinPrompt.js';
 import { newRequestId } from '../config/lootSlotsCopy.js';
@@ -786,6 +787,7 @@ function renderAuth() {
         <li><strong>${state.game.streak || 0}</strong> day streak</li>
         <li><strong>${state.game.credits || 0}</strong> credits</li>
       </ul>
+      ${levelCardHtml(entryCount, hasPremium(state.game))}
       <p class="fine-print">These numbers come from the same Mad Loot account you use in the app.</p>
       <div class="stack-actions">
         <button type="button" class="btn" data-auth-act="signout">Sign out</button>
@@ -997,6 +999,7 @@ async function onEnter(id) {
     state.game = result.state;
     state.entries = result.state.entries;
     toast(result.message);
+    if (result.levelUp) showLevelUp(result.levelUp);
     renderGrid();
     renderDetail();
   } catch (err) {
