@@ -1243,3 +1243,10 @@ h1, h2, h3 { letter-spacing: 0.01em; }
     box-shadow: none;
   }
 }
+
+/* SEO intro under the hero lead (Dec 15, 2026) */
+.hero .lead.hero-intro {
+  margin-top: -0.6rem;
+  max-width: 32rem;
+  font-size: 1rem;
+}
