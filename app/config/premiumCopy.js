@@ -62,7 +62,7 @@ export const premiumCopy = {
   npn: "No purchase necessary. A free method of entry is available; see the sponsor's official rules.",
   neverSells: "Mad Loot never sells entries and never takes a cut of any fee, purchase, or ticket.",
   goPremiumWebNote:
-    "Subscribe in the mobile app (coming soon), or redeem 100 credits for a free month. Auto-renews via the App Store or Google Play; cancel anytime. Credits have no cash value.",
+    "Subscribe in the mobile app (live by Christmas), or redeem 100 credits for a free month. Auto-renews via the App Store or Google Play; cancel anytime. Credits have no cash value.",
 };
 
 export function fillCopy(template, vars = {}) {
