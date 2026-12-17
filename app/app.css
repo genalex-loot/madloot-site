@@ -260,7 +260,7 @@ a:hover { color: var(--text); }
   cursor: pointer;
 }
 
-.app-main { flex: 1 0 auto; padding: 1.25rem 0 3rem; }
+.app-main { flex: 1 0 auto; padding: 0.35rem 0 3rem; }
 
 .hero-row {
   display: flex;
