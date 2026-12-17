@@ -1568,3 +1568,31 @@ h1, h2, h3 { letter-spacing: 0.01em; }
 .level-row-right strong { color: var(--gold); font-size: 1.1rem; }
 .level-top .level-img { margin-right: 0.1rem; }
 .levelup-badge { display: grid; place-items: center; }
+
+/* Local giveaways near you */
+.local-near { margin: 0 0 1rem; }
+.local-near-btn {
+  appearance: none; width: 100%; min-height: 3.75rem; display: flex; align-items: center; gap: 0.8rem;
+  padding: 0.7rem 1rem; border-radius: 1.1rem; border: 2px solid var(--green); background: var(--bg-card);
+  color: var(--green); font: inherit; text-align: left; cursor: pointer;
+  box-shadow: 0 0 1.1rem rgba(182, 255, 59, 0.3);
+}
+.local-near-btn.is-active { background: var(--green); color: #06210A; }
+.local-near-pin { font-size: 1.6rem; line-height: 1; }
+.local-near-text { display: flex; flex-direction: column; flex: 1; gap: 0.15rem; }
+.local-near-title { font-size: 1.15rem; font-weight: 900; }
+.local-near-sub { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.local-near-btn.is-active .local-near-sub { color: #06210A; }
+.local-near-chev { font-size: 1.5rem; font-weight: 900; }
+.local-near-actions { display: flex; justify-content: flex-end; gap: 1.1rem; margin-top: 0.45rem; }
+.local-near-link {
+  appearance: none; background: none; border: 0; padding: 0.3rem 0; color: var(--focus); font: inherit;
+  font-size: 0.85rem; font-weight: 800; text-decoration: underline; cursor: pointer;
+}
+.local-modal select, .local-modal input[type="text"] {
+  min-height: 2.85rem; padding: 0.55rem 0.8rem; border-radius: 0.75rem; border: 1px solid var(--line-strong);
+  background: var(--bg-card); color: var(--text); font: inherit;
+}
+.local-modal-help { color: var(--muted); margin: 0.25rem 0 0.5rem; }
+.tag.tag-req { background: rgba(255, 170, 0, 0.16); border-color: var(--gold-deep); color: var(--gold-deep); font-weight: 800; }
+.local-near-actions[hidden] { display: none; }

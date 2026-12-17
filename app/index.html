@@ -132,6 +132,21 @@
         </div>
       </div>
 
+      <section class="local-near" id="local-near" aria-label="Local giveaways near you" data-testid="local-near-you">
+        <button type="button" class="local-near-btn" id="local-near-btn" data-testid="local-near-you-btn" aria-pressed="false">
+          <span class="local-near-pin" aria-hidden="true">📍</span>
+          <span class="local-near-text">
+            <span class="local-near-title">Local giveaways near you</span>
+            <span class="local-near-sub" id="local-near-sub">Set your city</span>
+          </span>
+          <span class="local-near-chev" id="local-near-chev" aria-hidden="true">›</span>
+        </button>
+        <div class="local-near-actions" id="local-near-actions" hidden>
+          <button type="button" class="local-near-link" id="local-near-change" data-testid="local-near-you-change">Change location</button>
+          <button type="button" class="local-near-link" id="local-near-all" data-testid="local-near-you-all">Show all</button>
+        </div>
+      </section>
+
       <div class="toolbar">
         <label class="visually-hidden" for="search-input">Search giveaways</label>
         <input class="search" id="search-input" type="search" placeholder="Search" autocomplete="off">
@@ -211,6 +226,22 @@
     </div>
     <h2 id="free-spin-title">Free slot pull ready</h2>
     <button type="button" class="btn free-spin-now" id="free-spin-now" data-testid="free-spin-now">Pull now</button>
+  </div>
+
+  <div class="backdrop" id="local-backdrop" hidden></div>
+  <div class="modal local-modal" id="local-modal" hidden role="dialog" aria-modal="true" aria-labelledby="local-modal-title" data-testid="local-location-sheet">
+    <div class="modal-inner">
+      <h2 id="local-modal-title">Your location</h2>
+      <p class="local-modal-help">Pick your state and city.</p>
+      <form id="local-form" class="auth-form">
+        <label for="local-state">State</label>
+        <select id="local-state" name="state" data-testid="local-location-state"></select>
+        <label for="local-city">City</label>
+        <input id="local-city" name="city" type="text" autocomplete="address-level2" placeholder="City" data-testid="local-location-city">
+        <button type="submit" class="btn btn-lg" data-testid="local-location-save">Show local giveaways</button>
+        <button type="button" class="text-btn" id="local-cancel">Cancel</button>
+      </form>
+    </div>
   </div>
 
   <div class="toast" id="toast" hidden role="status"></div>

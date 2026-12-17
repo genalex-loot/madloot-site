@@ -74,6 +74,11 @@ import {
   pushProfile,
   mapProfileRow,
 } from './sync.js';
+import {
+  localNearYouListings, profilePlaceLabel, hasProfileLocation, freebieRequirement,
+  readLocalPlace, saveLocalPlace,
+} from './localNearYou.js';
+import { US_STATES } from '../config/rewards.js';
 import { applyTheme, migrateThemeId } from './theme.js';
 import { renderRewards, renderShop, renderFollowUs } from './rewardsView.js';
 import { showLevelUp, levelCardHtml } from './levelView.js';
@@ -133,6 +138,8 @@ const state = {
   slotsLast: null,
   slotsSpinning: false,
   slotsRequestId: null,
+  localNear: false,
+  localPlace: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -191,6 +198,71 @@ function isPremiumUser() {
   return hasPremium(state.game);
 }
 
+function localProfile() {
+  if (state.localPlace) return state.localPlace;
+  if (state.profile && hasProfileLocation(state.profile)) return { state: state.profile.state, city: state.profile.city };
+  return null;
+}
+
+function localActive() {
+  return Boolean(state.localNear && state.view === 'browse' && localProfile() && !isDirectoryChip(state.cat));
+}
+
+function renderLocalNear() {
+  const box = el('local-near');
+  if (!box) return;
+  box.hidden = FEATURE_VIEWS.has(state.view) || state.view === 'premium';
+  const prof = localProfile();
+  const place = prof ? profilePlaceLabel(prof) : '';
+  const active = localActive();
+  const btn = el('local-near-btn');
+  btn.classList.toggle('is-active', active);
+  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  el('local-near-chev').textContent = active ? '\u2713' : '\u203a';
+  el('local-near-sub').textContent = active
+    ? 'Showing ' + place + ' \u00b7 ' + visibleListings().length
+    : place ? 'Near ' + place : 'Set your city';
+  el('local-near-actions').hidden = !active;
+}
+
+function openLocalModal() {
+  const modal = el('local-modal');
+  const sel = el('local-state');
+  if (!sel.options.length) {
+    sel.innerHTML = '<option value="all">Select a state</option>' + US_STATES.map((s) => '<option value="' + s + '">' + s + '</option>').join('');
+  }
+  const prof = localProfile() || {};
+  sel.value = prof.state && prof.state !== 'all' ? prof.state : 'all';
+  el('local-city').value = prof.city && prof.city !== 'all' ? prof.city : '';
+  el('local-backdrop').hidden = false;
+  modal.hidden = false;
+  modal.classList.add('is-open');
+  sel.focus();
+}
+
+function closeLocalModal() {
+  el('local-backdrop').hidden = true;
+  el('local-modal').hidden = true;
+  el('local-modal').classList.remove('is-open');
+}
+
+function setLocalPlace(place) {
+  state.localPlace = place;
+  saveLocalPlace(place);
+  if (state.user && state.profile) {
+    const next = { ...state.profile, state: place.state, city: place.city };
+    pushProfile(next).then((saved) => { state.profile = saved; }).catch(() => {});
+  }
+  state.localNear = true;
+  state.query = '';
+  const search = el('search-input');
+  if (search) search.value = '';
+  state.cat = 'all';
+  state.chip = 'all';
+  renderNav();
+  renderGrid();
+}
+
 function visibleListings() {
   let list = state.listings;
   if (state.view === 'premium') {
@@ -203,12 +275,14 @@ function visibleListings() {
   } else if (state.view === 'saved') {
     list = list.filter((item) => Boolean(state.favorites[item.id]));
   }
-  return filterAndSortListings(list, {
+  const out = filterAndSortListings(list, {
     query: state.query,
     chip: state.chip,
     cat: state.cat,
     sort: state.sort,
   });
+  if (localActive()) return localNearYouListings(out, localProfile());
+  return out;
 }
 
 function isInBirthdayWeek(birthdate, now = new Date()) {
@@ -385,6 +459,7 @@ function cardHtml(listing) {
       </p>
       <div class="card-tags">
         <span class="tag">${escapeHtml(cost)}</span>
+        ${freebieRequirement(listing) ? '<span class="tag tag-req" data-testid="requirement-badge">' + escapeHtml(freebieRequirement(listing)) + '</span>' : ''}
         ${isNationwide(listing) ? '<span class="tag">Nationwide</span>' : ''}
         ${value ? `<span class="tag tag-gold">${escapeHtml(value)}</span>` : ''}
         ${entered ? '<span class="tag tag-green">Entered</span>' : ''}
@@ -598,6 +673,7 @@ function renderGrid() {
     }
   }
   renderFeaturePage();
+  renderLocalNear();
   const browseChrome = !FEATURE_VIEWS.has(state.view);
   document.querySelectorAll('.toolbar, .mobile-views, .hero-row').forEach((node) => {
     if (node.classList.contains('mobile-views')) {
@@ -1377,6 +1453,26 @@ function bind() {
     renderGrid();
   });
   el('refresh-btn')?.addEventListener('click', () => loadCatalog(true));
+  state.localPlace = readLocalPlace();
+  el('local-near-btn')?.addEventListener('click', () => {
+    if (!localProfile()) { openLocalModal(); return; }
+    state.localNear = !state.localNear;
+    if (state.localNear) { state.cat = 'all'; state.chip = 'all'; state.view = 'browse'; }
+    renderNav();
+    renderGrid();
+  });
+  el('local-near-change')?.addEventListener('click', () => openLocalModal());
+  el('local-near-all')?.addEventListener('click', () => { state.localNear = false; renderGrid(); });
+  el('local-cancel')?.addEventListener('click', () => closeLocalModal());
+  el('local-backdrop')?.addEventListener('click', () => closeLocalModal());
+  el('local-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const st = el('local-state').value || 'all';
+    const ct = String(el('local-city').value || '').trim();
+    if (st === 'all' && !ct) { el('local-state').focus(); return; }
+    closeLocalModal();
+    setLocalPlace({ state: st, city: ct || 'all' });
+  });
   el('account-btn')?.addEventListener('click', () => {
     if (state.user) {
       state.view = 'profile';
@@ -1403,6 +1499,7 @@ function bind() {
     }
     const cat = e.target.closest('[data-cat]');
     if (cat) {
+      state.localNear = false;
       state.cat = cat.getAttribute('data-cat');
       renderNav();
       renderGrid();
